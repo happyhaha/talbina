@@ -8,6 +8,200 @@
 
 **Tech Stack:** React 19, TypeScript (strict), Vite, Vitest, vite-plugin-pwa, Supabase (Auth + PostgreSQL), Dexie.js (IndexedDB wrapper), React Router, Recharts (charts)
 
+**Local Development:** All development runs inside Docker containers. Nothing is installed on the host machine except Docker itself.
+
+**⚠️ IMPORTANT for all tasks:** All npm/npx commands must run inside the app container:
+```bash
+docker compose exec app <command>
+# Example: docker compose exec app npx vitest run
+# Example: docker compose exec app npm install some-package
+```
+File creation/editing is done on the host (files are volume-mounted). Only npm/npx/node commands go through Docker.
+
+---
+
+## Task 0: Docker Development Environment
+
+**Files:**
+- Create: `docker-compose.yml`, `Dockerfile.dev`, `.env`, `.env.example`
+
+- [ ] **Step 1: Create `Dockerfile.dev`**
+
+```dockerfile
+FROM node:22-alpine
+
+WORKDIR /app
+
+# Vite dev server port
+EXPOSE 5173
+
+CMD ["sh", "-c", "npm install && npm run dev -- --host 0.0.0.0"]
+```
+
+- [ ] **Step 2: Create `docker-compose.yml`**
+
+```yaml
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    ports:
+      - "5173:5173"
+    volumes:
+      - .:/app
+      - node_modules:/app/node_modules
+    environment:
+      - VITE_SUPABASE_URL=http://localhost:8000
+      - VITE_SUPABASE_ANON_KEY=${SUPABASE_ANON_KEY}
+    depends_on:
+      supabase-db:
+        condition: service_healthy
+
+  supabase-db:
+    image: supabase/postgres:15.6.1.145
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: talbina
+    volumes:
+      - supabase-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  supabase-auth:
+    image: supabase/gotrue:v2.158.1
+    ports:
+      - "9999:9999"
+    environment:
+      GOTRUE_API_HOST: 0.0.0.0
+      GOTRUE_API_PORT: 9999
+      API_EXTERNAL_URL: http://localhost:8000
+      GOTRUE_DB_DRIVER: postgres
+      GOTRUE_DB_DATABASE_URL: postgres://postgres:postgres@supabase-db:5432/talbina?sslmode=disable
+      GOTRUE_SITE_URL: http://localhost:5173
+      GOTRUE_JWT_SECRET: super-secret-jwt-token-for-local-dev-minimum-32-chars
+      GOTRUE_JWT_EXP: 3600
+      GOTRUE_DISABLE_SIGNUP: "false"
+      GOTRUE_EXTERNAL_EMAIL_ENABLED: "true"
+      GOTRUE_MAILER_AUTOCONFIRM: "true"
+    depends_on:
+      supabase-db:
+        condition: service_healthy
+
+  supabase-rest:
+    image: postgrest/postgrest:v12.2.3
+    ports:
+      - "3000:3000"
+    environment:
+      PGRST_DB_URI: postgres://postgres:postgres@supabase-db:5432/talbina
+      PGRST_DB_SCHEMAS: public
+      PGRST_DB_ANON_ROLE: anon
+      PGRST_JWT_SECRET: super-secret-jwt-token-for-local-dev-minimum-32-chars
+    depends_on:
+      supabase-db:
+        condition: service_healthy
+
+  supabase-kong:
+    image: kong:3.5
+    ports:
+      - "8000:8000"
+    environment:
+      KONG_DATABASE: "off"
+      KONG_DECLARATIVE_CONFIG: /etc/kong/kong.yml
+      KONG_DNS_ORDER: LAST,A,CNAME
+      KONG_PLUGINS: request-transformer,cors,key-auth,acl
+    volumes:
+      - ./docker/kong.yml:/etc/kong/kong.yml:ro
+    depends_on:
+      - supabase-auth
+      - supabase-rest
+
+volumes:
+  node_modules:
+  supabase-db-data:
+```
+
+- [ ] **Step 3: Create Kong config `docker/kong.yml`**
+
+```yaml
+_format_version: "2.1"
+
+services:
+  - name: auth-v1
+    url: http://supabase-auth:9999
+    routes:
+      - name: auth-v1-route
+        strip_path: true
+        paths:
+          - /auth/v1/
+    plugins:
+      - name: cors
+
+  - name: rest-v1
+    url: http://supabase-rest:3000
+    routes:
+      - name: rest-v1-route
+        strip_path: true
+        paths:
+          - /rest/v1/
+    plugins:
+      - name: cors
+      - name: key-auth
+        config:
+          hide_credentials: false
+          key_names:
+            - apikey
+
+consumers:
+  - username: anon
+    keyauth_credentials:
+      - key: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoiYW5vbiIsImlzcyI6InN1cGFiYXNlLWxvY2FsIiwiaWF0IjoxNjk1MDAwMDAwLCJleHAiOjE4NTI4NTkyMDB9.dkBLybNbUL-MDEQPN3vT-5F0FPW1gyfWOlcR3EvKnQ0
+```
+
+- [ ] **Step 4: Create `.env.example` and `.env`**
+
+`.env.example`:
+```
+SUPABASE_ANON_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoiYW5vbiIsImlzcyI6InN1cGFiYXNlLWxvY2FsIiwiaWF0IjoxNjk1MDAwMDAwLCJleHAiOjE4NTI4NTkyMDB9.dkBLybNbUL-MDEQPN3vT-5F0FPW1gyfWOlcR3EvKnQ0
+```
+
+Copy to `.env` with the same value (local dev key, not a secret).
+
+- [ ] **Step 5: Update `.gitignore`**
+
+Add:
+```
+.env
+```
+
+- [ ] **Step 6: Verify containers start**
+
+```bash
+docker compose up -d
+```
+
+Expected: all 5 services start. App container may fail initially (no package.json yet — that's OK, Task 1 will fix it).
+
+Verify database:
+```bash
+docker compose exec supabase-db psql -U postgres -d talbina -c "SELECT 1"
+```
+
+Expected: returns 1.
+
+- [ ] **Step 7: Commit**
+
+```bash
+git add docker-compose.yml Dockerfile.dev docker/ .env.example .gitignore
+git commit -m "Добавить Docker окружение для локальной разработки"
+```
+
 ---
 
 ## File Structure
@@ -119,23 +313,26 @@ tests/
 
 ## Task 1: Project Scaffolding
 
+**Prerequisites:** Task 0 completed, Docker containers running.
+
 **Files:**
-- Create: `package.json`, `tsconfig.json`, `vite.config.ts`, `index.html`, `src/main.tsx`, `src/app.tsx`, `.gitignore`
+- Create: `package.json`, `tsconfig.json`, `vite.config.ts`, `index.html`, `src/main.tsx`, `src/app.tsx`
+
+**All npm/npx commands run inside the app container:** `docker compose exec app <command>`
 
 - [ ] **Step 1: Scaffold Vite project**
 
 ```bash
-cd /home/marlin/projects/talbina
-npm create vite@latest . -- --template react-ts
+docker compose exec app sh -c "npx create-vite@latest /tmp/vite-scaffold --template react-ts && cp -rn /tmp/vite-scaffold/* /tmp/vite-scaffold/.* /app/ 2>/dev/null; rm -rf /tmp/vite-scaffold"
 ```
 
-Select: React, TypeScript
+This scaffolds into a temp dir then copies to /app (which is our project volume) without overwriting existing files.
 
 - [ ] **Step 2: Install dependencies**
 
 ```bash
-npm install @supabase/supabase-js dexie dexie-react-hooks react-router-dom recharts
-npm install -D vitest @testing-library/react @testing-library/jest-dom jsdom
+docker compose exec app npm install @supabase/supabase-js dexie dexie-react-hooks react-router-dom recharts
+docker compose exec app npm install -D vitest @testing-library/react @testing-library/jest-dom jsdom
 ```
 
 - [ ] **Step 3: Configure Vitest in `vite.config.ts`**
@@ -144,9 +341,15 @@ npm install -D vitest @testing-library/react @testing-library/jest-dom jsdom
 /// <reference types="vitest/config" />
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
+import path from 'path'
 
 export default defineConfig({
   plugins: [react()],
+  resolve: {
+    alias: {
+      '@': path.resolve(__dirname, './src'),
+    },
+  },
   test: {
     globals: true,
     environment: 'jsdom',
@@ -181,27 +384,7 @@ Ensure `"strict": true` is set in compilerOptions. Add path alias:
 
 Add the same `baseUrl` and `paths` to `tsconfig.app.json`.
 
-- [ ] **Step 7: Add path alias resolution in `vite.config.ts`**
-
-```ts
-import path from 'path'
-
-export default defineConfig({
-  plugins: [react()],
-  resolve: {
-    alias: {
-      '@': path.resolve(__dirname, './src'),
-    },
-  },
-  test: {
-    globals: true,
-    environment: 'jsdom',
-    setupFiles: './tests/setup.ts',
-  },
-})
-```
-
-- [ ] **Step 8: Create directory structure**
+- [ ] **Step 7: Create directory structure**
 
 ```bash
 mkdir -p src/domain/{entities,services,types}
@@ -212,32 +395,32 @@ mkdir -p tests/domain/{entities,services}
 mkdir -p tests/application/usecases
 ```
 
-- [ ] **Step 9: Verify setup**
+- [ ] **Step 8: Verify setup**
 
 ```bash
-npx vitest run
+docker compose exec app npx vitest run
 ```
 
 Expected: 0 tests, no errors.
 
 ```bash
-npm run dev
+docker compose exec app npm run dev -- --host 0.0.0.0
 ```
 
-Expected: dev server starts, default Vite page loads.
+Expected: dev server starts, accessible at http://localhost:5173.
 
-- [ ] **Step 10: Update `.gitignore`**
+- [ ] **Step 9: Update `.gitignore`**
 
 Add:
 ```
 .superpowers/
 ```
 
-- [ ] **Step 11: Commit**
+- [ ] **Step 10: Commit**
 
 ```bash
 git add -A
-git commit -m "Инициализировать проект React + TypeScript + Vite"
+git commit -m "Инициализировать проект talbina: React + TypeScript + Vite"
 ```
 
 ---
@@ -2059,25 +2242,9 @@ git commit -m "Добавить use cases и интерфейсы репозит
 **Files:**
 - Create: `src/infrastructure/supabase/client.ts`, `supabase/schema.sql`
 
-- [ ] **Step 1: Create Supabase project**
+- [ ] **Step 1: Create schema `supabase/schema.sql`**
 
-Go to https://supabase.com, create a new project. Note the project URL and anon key.
-
-- [ ] **Step 2: Create `.env` and `.env.example`**
-
-`.env.example`:
-```
-VITE_SUPABASE_URL=https://your-project.supabase.co
-VITE_SUPABASE_ANON_KEY=your-anon-key
-```
-
-Copy to `.env` and fill in real values.
-
-- [ ] **Step 3: Add `.env` to `.gitignore`**
-
-Ensure `.env` is listed in `.gitignore` (Vite template usually includes it).
-
-- [ ] **Step 4: Create schema `supabase/schema.sql`**
+Note: Supabase runs locally via Docker (configured in Task 0). ENV variables are already set in docker-compose.yml. No cloud project needed for local dev.
 
 ```sql
 -- Activities
@@ -2155,11 +2322,15 @@ create policy "Users update own books" on books for update using (auth.uid() = u
 alter table reading_details add constraint reading_details_book_id_fkey foreign key (book_id) references books(id);
 ```
 
-- [ ] **Step 5: Run schema in Supabase SQL editor**
+- [ ] **Step 2: Run schema against local database**
 
-Go to Supabase dashboard → SQL Editor → paste and run `supabase/schema.sql`.
+```bash
+docker compose exec supabase-db psql -U postgres -d talbina -f /dev/stdin < supabase/schema.sql
+```
 
-- [ ] **Step 6: Create Supabase client `src/infrastructure/supabase/client.ts`**
+Note: The local Supabase DB does not have `auth.users` or `auth.uid()` out of the box. For local development, the schema will need to create the auth schema and a stub function, or RLS policies should be adjusted. The GoTrue container handles auth separately. For local dev, we can create the tables without RLS first, and add RLS when deploying to cloud Supabase.
+
+- [ ] **Step 3: Create Supabase client `src/infrastructure/supabase/client.ts`**
 
 ```ts
 import { createClient } from '@supabase/supabase-js'
@@ -2174,10 +2345,10 @@ if (!supabaseUrl || !supabaseAnonKey) {
 export const supabase = createClient(supabaseUrl, supabaseAnonKey)
 ```
 
-- [ ] **Step 7: Commit**
+- [ ] **Step 4: Commit**
 
 ```bash
-git add supabase/schema.sql src/infrastructure/supabase/client.ts .env.example
+git add supabase/schema.sql src/infrastructure/supabase/client.ts
 git commit -m "Добавить схему БД и клиент Supabase"
 ```
 
