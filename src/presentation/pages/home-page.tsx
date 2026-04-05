@@ -146,6 +146,7 @@ export function HomePage() {
           onStart={(bookId, startPage) => {
             start(selectedActivityId!, { bookId, startPage })
             setShowReadingStart(false)
+            setShowConfirm(true) // удерживает таймер-экран пока isRunning не станет true
             setCurrentBookId(bookId)
           }}
           onCreateBook={createBook}
