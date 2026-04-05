@@ -28,7 +28,7 @@ export async function syncAll(): Promise<void> {
     type: r.type, is_system: r.isSystem, created_at: r.createdAt,
   }))
 
-  await syncTable('sessions', 'sessions', (r) => ({
+  await syncTable('sessions', 'activity_sessions', (r) => ({
     id: r.id, user_id: r.userId, activity_id: r.activityId,
     started_at: r.startedAt, stopped_at: r.stoppedAt,
     duration_ms: r.durationMs, date: r.date,

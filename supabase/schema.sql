@@ -23,7 +23,7 @@ CREATE TABLE IF NOT EXISTS activities (
 );
 
 -- Sessions
-CREATE TABLE IF NOT EXISTS sessions (
+CREATE TABLE IF NOT EXISTS activity_sessions (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id UUID NOT NULL,
   activity_id UUID REFERENCES activities(id) NOT NULL,
@@ -46,7 +46,7 @@ CREATE TABLE IF NOT EXISTS books (
 
 -- Reading details
 CREATE TABLE IF NOT EXISTS reading_details (
-  session_id UUID PRIMARY KEY REFERENCES sessions(id),
+  session_id UUID PRIMARY KEY REFERENCES activity_sessions(id),
   book_id UUID NOT NULL REFERENCES books(id),
   start_page INTEGER NOT NULL,
   end_page INTEGER,

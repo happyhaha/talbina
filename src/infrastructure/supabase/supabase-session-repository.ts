@@ -20,31 +20,31 @@ function toRow(data: SessionData) {
 
 export class SupabaseSessionRepository implements SessionRepository {
   async getActive(userId: UserId): Promise<SessionData | null> {
-    const { data, error } = await supabase.from('sessions').select('*').eq('user_id', userId).is('stopped_at', null).maybeSingle()
+    const { data, error } = await supabase.from('activity_sessions').select('*').eq('user_id', userId).is('stopped_at', null).maybeSingle()
     if (error) throw error
     return data ? toData(data) : null
   }
 
   async getById(id: SessionId): Promise<SessionData | null> {
-    const { data, error } = await supabase.from('sessions').select('*').eq('id', id).maybeSingle()
+    const { data, error } = await supabase.from('activity_sessions').select('*').eq('id', id).maybeSingle()
     if (error) throw error
     return data ? toData(data) : null
   }
 
   async getByDateRange(userId: UserId, from: string, to: string): Promise<SessionData[]> {
-    const { data, error } = await supabase.from('sessions').select('*').eq('user_id', userId).gte('date', from).lte('date', to)
+    const { data, error } = await supabase.from('activity_sessions').select('*').eq('user_id', userId).gte('date', from).lte('date', to)
     if (error) throw error
     return (data ?? []).map(toData)
   }
 
   async getByActivity(activityId: ActivityId, from: string, to: string): Promise<SessionData[]> {
-    const { data, error } = await supabase.from('sessions').select('*').eq('activity_id', activityId).gte('date', from).lte('date', to)
+    const { data, error } = await supabase.from('activity_sessions').select('*').eq('activity_id', activityId).gte('date', from).lte('date', to)
     if (error) throw error
     return (data ?? []).map(toData)
   }
 
   async save(session: SessionData): Promise<void> {
-    const { error } = await supabase.from('sessions').upsert(toRow(session))
+    const { error } = await supabase.from('activity_sessions').upsert(toRow(session))
     if (error) throw error
   }
 
