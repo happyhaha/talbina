@@ -10,9 +10,11 @@ export interface ActivityData {
   userId: UserId
   name: string
   icon: string
+  color: string | null
   type: ActivityType
   isSystem: boolean
   createdAt: Date
+  archivedAt: Date | null
 }
 
 export interface SessionData {
@@ -40,6 +42,8 @@ export interface BookData {
   userId: UserId
   title: string
   author: string | null
+  totalPages: number | null
+  coverUrl: string | null
   status: BookStatus
   createdAt: Date
   finishedAt: Date | null
@@ -55,6 +59,7 @@ export interface ActivityTimeBreakdown {
   activityName: string
   activityIcon: string
   totalMs: number
+  sessionCount: number
 }
 
 export interface StreakResult {

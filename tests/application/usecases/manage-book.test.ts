@@ -17,7 +17,7 @@ describe('ManageBook', () => {
   })
 
   it('finishes a book', async () => {
-    const book: BookData = { id: 'book-1', userId: 'user-1', title: 'Тест', author: null, status: 'reading', createdAt: new Date(), finishedAt: null }
+    const book: BookData = { id: 'book-1', userId: 'user-1', title: 'Тест', author: null, totalPages: null, status: 'reading', createdAt: new Date(), finishedAt: null }
     const repo = mockBookRepo()
     vi.mocked(repo.getById).mockResolvedValue(book)
     const result = await finishBookUseCase(repo, 'book-1')

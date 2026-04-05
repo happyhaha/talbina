@@ -19,9 +19,9 @@ export function useBooks() {
 
   useEffect(() => { refresh() }, [refresh])
 
-  const createBook = useCallback(async (title: string, author?: string) => {
+  const createBook = useCallback(async (title: string, author?: string, totalPages?: number) => {
     if (!user) return
-    await createBookUseCase(bookRepo, { userId: user.id, title, author })
+    await createBookUseCase(bookRepo, { userId: user.id, title, author, totalPages })
     await refresh()
   }, [user, bookRepo, refresh])
 

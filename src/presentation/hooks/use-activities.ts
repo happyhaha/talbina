@@ -10,12 +10,19 @@ export function useActivities() {
   const { activityRepo } = useRepositories()
   const [activities, setActivities] = useState<ActivityData[]>([])
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<Error | null>(null)
 
   const refresh = useCallback(async () => {
     if (!user) return
-    const data = await activityRepo.getAll(user.id)
-    setActivities(data)
-    setLoading(false)
+    try {
+      const data = await activityRepo.getAll(user.id)
+      setActivities(data)
+      setError(null)
+    } catch (e) {
+      setError(e instanceof Error ? e : new Error('Failed to load activities'))
+    } finally {
+      setLoading(false)
+    }
   }, [user, activityRepo])
 
   useEffect(() => { refresh() }, [refresh])
@@ -32,5 +39,18 @@ export function useActivities() {
     await refresh()
   }, [user, activityRepo, refresh])
 
-  return { activities, loading, createActivity, addSystemActivity, refresh }
+  const archiveActivity = useCallback(async (id: string) => {
+    await activityRepo.archive(id)
+    await refresh()
+  }, [activityRepo, refresh])
+
+  const unarchiveActivity = useCallback(async (id: string) => {
+    await activityRepo.unarchive(id)
+    await refresh()
+  }, [activityRepo, refresh])
+
+  const activeActivities = activities.filter((a) => !a.archivedAt)
+  const archivedActivities = activities.filter((a) => a.archivedAt)
+
+  return { activities, activeActivities, archivedActivities, loading, error, createActivity, addSystemActivity, archiveActivity, unarchiveActivity, refresh }
 }

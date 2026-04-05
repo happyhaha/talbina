@@ -43,7 +43,8 @@ export function getElapsedMs(session: SessionData): number {
   if (session.durationMs !== null) {
     return session.durationMs
   }
-  return new Date().getTime() - session.startedAt.getTime()
+  const elapsed = new Date().getTime() - session.startedAt.getTime()
+  return Math.min(elapsed, AUTO_LIMIT_MS)
 }
 
 export function isExpired(session: SessionData): boolean {

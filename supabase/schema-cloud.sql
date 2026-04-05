@@ -1,0 +1,72 @@
+-- Talbina Cloud Schema
+-- Run this in Supabase Dashboard → SQL Editor
+
+-- Activities
+CREATE TABLE activities (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID NOT NULL REFERENCES auth.users(id),
+  name TEXT NOT NULL,
+  icon TEXT NOT NULL DEFAULT '',
+  color TEXT,
+  type TEXT NOT NULL CHECK (type IN ('basic', 'reading')),
+  is_system BOOLEAN NOT NULL DEFAULT false,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  archived_at TIMESTAMPTZ
+);
+
+ALTER TABLE activities ENABLE ROW LEVEL SECURITY;
+CREATE POLICY activities_own ON activities FOR ALL USING (user_id = auth.uid()) WITH CHECK (user_id = auth.uid());
+
+-- Sessions
+CREATE TABLE activity_sessions (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID NOT NULL REFERENCES auth.users(id),
+  activity_id UUID REFERENCES activities(id) NOT NULL,
+  started_at TIMESTAMPTZ NOT NULL,
+  stopped_at TIMESTAMPTZ,
+  duration_ms BIGINT,
+  date TEXT NOT NULL
+);
+
+ALTER TABLE activity_sessions ENABLE ROW LEVEL SECURITY;
+CREATE POLICY sessions_own ON activity_sessions FOR ALL USING (user_id = auth.uid()) WITH CHECK (user_id = auth.uid());
+
+-- Books
+CREATE TABLE books (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID NOT NULL REFERENCES auth.users(id),
+  title TEXT NOT NULL,
+  author TEXT,
+  total_pages INTEGER,
+  cover_url TEXT,
+  status TEXT NOT NULL CHECK (status IN ('reading', 'finished')),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  finished_at TIMESTAMPTZ
+);
+
+ALTER TABLE books ENABLE ROW LEVEL SECURITY;
+CREATE POLICY books_own ON books FOR ALL USING (user_id = auth.uid()) WITH CHECK (user_id = auth.uid());
+
+-- Reading details
+CREATE TABLE reading_details (
+  session_id UUID PRIMARY KEY REFERENCES activity_sessions(id),
+  book_id UUID NOT NULL REFERENCES books(id),
+  start_page INTEGER NOT NULL,
+  end_page INTEGER,
+  comment TEXT
+);
+
+ALTER TABLE reading_details ENABLE ROW LEVEL SECURITY;
+CREATE POLICY reading_details_own ON reading_details FOR ALL
+  USING (session_id IN (SELECT id FROM activity_sessions WHERE user_id = auth.uid()))
+  WITH CHECK (session_id IN (SELECT id FROM activity_sessions WHERE user_id = auth.uid()));
+
+-- User settings
+CREATE TABLE user_settings (
+  user_id UUID PRIMARY KEY REFERENCES auth.users(id),
+  welcome_seen BOOLEAN NOT NULL DEFAULT false,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+ALTER TABLE user_settings ENABLE ROW LEVEL SECURITY;
+CREATE POLICY user_settings_own ON user_settings FOR ALL USING (user_id = auth.uid()) WITH CHECK (user_id = auth.uid());

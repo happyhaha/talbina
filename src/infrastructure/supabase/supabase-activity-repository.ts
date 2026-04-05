@@ -5,14 +5,18 @@ import { supabase } from './client'
 function toData(row: any): ActivityData {
   return {
     id: row.id, userId: row.user_id, name: row.name, icon: row.icon,
-    type: row.type, isSystem: row.is_system, createdAt: new Date(row.created_at),
+    color: row.color ?? null, type: row.type, isSystem: row.is_system,
+    createdAt: new Date(row.created_at),
+    archivedAt: row.archived_at ? new Date(row.archived_at) : null,
   }
 }
 
 function toRow(data: ActivityData) {
   return {
     id: data.id, user_id: data.userId, name: data.name, icon: data.icon,
-    type: data.type, is_system: data.isSystem, created_at: data.createdAt.toISOString(),
+    color: data.color, type: data.type, is_system: data.isSystem,
+    created_at: data.createdAt.toISOString(),
+    archived_at: data.archivedAt?.toISOString() ?? null,
   }
 }
 
@@ -36,6 +40,16 @@ export class SupabaseActivityRepository implements ActivityRepository {
 
   async delete(id: ActivityId): Promise<void> {
     const { error } = await supabase.from('activities').delete().eq('id', id)
+    if (error) throw error
+  }
+
+  async archive(id: ActivityId): Promise<void> {
+    const { error } = await supabase.from('activities').update({ archived_at: new Date().toISOString() }).eq('id', id)
+    if (error) throw error
+  }
+
+  async unarchive(id: ActivityId): Promise<void> {
+    const { error } = await supabase.from('activities').update({ archived_at: null }).eq('id', id)
     if (error) throw error
   }
 }

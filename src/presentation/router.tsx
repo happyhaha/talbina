@@ -1,19 +1,28 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { useAuth } from '@/presentation/hooks/use-auth'
+import { useUserSettings } from '@/presentation/hooks/use-user-settings'
 import { LoginPage } from '@/presentation/pages/login-page'
 import { RegisterPage } from '@/presentation/pages/register-page'
+import { WelcomePage } from '@/presentation/pages/welcome-page'
 import { HomePage } from '@/presentation/pages/home-page'
 import { OnboardingPage } from '@/presentation/pages/onboarding-page'
 import { StatsPage } from '@/presentation/pages/stats-page'
-import { BooksPage } from '@/presentation/pages/books-page'
+import { ActivityDetailPage } from '@/presentation/pages/activity-detail-page'
+import { ProfilePage } from '@/presentation/pages/profile-page'
 import { BottomNav } from '@/presentation/components/bottom-nav'
+import { TopAppBar } from '@/presentation/components/top-app-bar'
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
-  const { user, loading } = useAuth()
-  if (loading) return <div className="loading">Загрузка...</div>
+  const { user, loading: authLoading } = useAuth()
+  const { welcomeSeen, loading: settingsLoading } = useUserSettings()
+
+  if (authLoading || settingsLoading) return <div className="loading">Загрузка...</div>
   if (!user) return <Navigate to="/login" />
+  if (welcomeSeen === false) return <Navigate to="/welcome" />
+
   return (
     <>
+      <TopAppBar />
       {children}
       <BottomNav />
     </>
@@ -27,16 +36,29 @@ function GuestRoute({ children }: { children: React.ReactNode }) {
   return <>{children}</>
 }
 
+function WelcomeRoute({ children }: { children: React.ReactNode }) {
+  const { user, loading: authLoading } = useAuth()
+  const { welcomeSeen, loading: settingsLoading } = useUserSettings()
+
+  if (authLoading || settingsLoading) return <div className="loading">Загрузка...</div>
+  if (!user) return <Navigate to="/login" />
+  if (welcomeSeen === true) return <Navigate to="/" />
+
+  return <>{children}</>
+}
+
 export function AppRouter() {
   return (
     <BrowserRouter>
       <Routes>
         <Route path="/login" element={<GuestRoute><LoginPage /></GuestRoute>} />
         <Route path="/register" element={<GuestRoute><RegisterPage /></GuestRoute>} />
+        <Route path="/welcome" element={<WelcomeRoute><WelcomePage /></WelcomeRoute>} />
         <Route path="/" element={<ProtectedRoute><HomePage /></ProtectedRoute>} />
         <Route path="/onboarding" element={<ProtectedRoute><OnboardingPage /></ProtectedRoute>} />
         <Route path="/stats" element={<ProtectedRoute><StatsPage /></ProtectedRoute>} />
-        <Route path="/books" element={<ProtectedRoute><BooksPage /></ProtectedRoute>} />
+        <Route path="/stats/:activityId" element={<ProtectedRoute><ActivityDetailPage /></ProtectedRoute>} />
+        <Route path="/profile" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
         <Route path="*" element={<Navigate to="/" />} />
       </Routes>
     </BrowserRouter>

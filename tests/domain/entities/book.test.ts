@@ -17,6 +17,7 @@ describe('Book', () => {
 
       expect(book.title).toBe('Атомные привычки')
       expect(book.author).toBe('Джеймс Клир')
+      expect(book.totalPages).toBeNull()
       expect(book.status).toBe('reading')
       expect(book.finishedAt).toBeNull()
     })

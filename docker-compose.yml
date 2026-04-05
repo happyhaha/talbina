@@ -45,6 +45,7 @@ services:
       GOTRUE_SITE_URL: http://localhost:5173
       GOTRUE_JWT_SECRET: super-secret-jwt-token-for-local-dev-minimum-32-chars
       GOTRUE_JWT_EXP: 3600
+      GOTRUE_JWT_DEFAULT_GROUP_NAME: authenticated
       GOTRUE_DISABLE_SIGNUP: "false"
       GOTRUE_EXTERNAL_EMAIL_ENABLED: "true"
       GOTRUE_MAILER_AUTOCONFIRM: "true"
@@ -59,8 +60,9 @@ services:
     environment:
       PGRST_DB_URI: postgres://postgres:postgres@supabase-db:5432/talbina
       PGRST_DB_SCHEMAS: public
-      PGRST_DB_ANON_ROLE: anon
+      PGRST_DB_ANON_ROLE: authenticated
       PGRST_JWT_SECRET: super-secret-jwt-token-for-local-dev-minimum-32-chars
+      PGRST_JWT_ROLE_CLAIM_KEY: ".db_role"
     depends_on:
       supabase-db:
         condition: service_healthy

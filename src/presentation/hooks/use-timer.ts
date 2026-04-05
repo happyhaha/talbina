@@ -17,7 +17,7 @@ export function useTimer() {
 
   useEffect(() => {
     if (!user) return
-    sessionRepo.getActive(user.id).then(setActiveSession)
+    sessionRepo.getActive(user.id).then(setActiveSession).catch(() => {})
   }, [user, sessionRepo])
 
   useEffect(() => {

@@ -39,6 +39,7 @@ CREATE TABLE IF NOT EXISTS books (
   user_id UUID NOT NULL,
   title TEXT NOT NULL,
   author TEXT,
+  total_pages INTEGER,
   status TEXT NOT NULL CHECK (status IN ('reading', 'finished')),
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   finished_at TIMESTAMPTZ

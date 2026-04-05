@@ -4,6 +4,7 @@ interface CreateBookInput {
   userId: UserId
   title: string
   author?: string
+  totalPages?: number
 }
 
 export function createBook(input: CreateBookInput): BookData {
@@ -16,6 +17,8 @@ export function createBook(input: CreateBookInput): BookData {
     userId: input.userId,
     title: input.title.trim(),
     author: input.author?.trim() ?? null,
+    totalPages: input.totalPages ?? null,
+    coverUrl: null,
     status: 'reading',
     createdAt: new Date(),
     finishedAt: null,

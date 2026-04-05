@@ -11,7 +11,7 @@ function makeReadingSession(durationMs: number, startPage: number, endPage: numb
 }
 
 function makeBook(id: string, status: 'reading' | 'finished'): BookData {
-  return { id, userId: 'user-1', title: 'Test', author: null, status, createdAt: new Date(), finishedAt: status === 'finished' ? new Date() : null }
+  return { id, userId: 'user-1', title: 'Test', author: null, totalPages: null, status, createdAt: new Date(), finishedAt: status === 'finished' ? new Date() : null }
 }
 
 describe('ReadingStatsCalculator', () => {

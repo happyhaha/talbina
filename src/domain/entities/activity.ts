@@ -1,8 +1,15 @@
 import { ActivityData, ActivityType, UserId } from '@/domain/types'
-import { SYSTEM_ACTIVITY_NAMES } from '@/domain/constants'
+import { SYSTEM_ACTIVITY_NAMES, ACTIVITY_COLORS } from '@/domain/constants'
+
+let colorIndex = 0
+function nextColor(): string {
+  const color = ACTIVITY_COLORS[colorIndex % ACTIVITY_COLORS.length]
+  colorIndex++
+  return color
+}
 
 export function isSystemActivityName(name: string): boolean {
-  return SYSTEM_ACTIVITY_NAMES.includes(name)
+  return (SYSTEM_ACTIVITY_NAMES as readonly string[]).includes(name)
 }
 
 interface CreateCustomActivityInput {
@@ -27,9 +34,11 @@ export function createCustomActivity(input: CreateCustomActivityInput): Activity
     userId: input.userId,
     name: input.name.trim(),
     icon: input.icon.trim(),
+    color: nextColor(),
     type: 'basic',
     isSystem: false,
     createdAt: new Date(),
+    archivedAt: null,
   }
 }
 
@@ -46,8 +55,10 @@ export function createSystemActivity(input: CreateSystemActivityInput): Activity
     userId: input.userId,
     name: input.name,
     icon: input.icon,
+    color: nextColor(),
     type: input.type,
     isSystem: true,
     createdAt: new Date(),
+    archivedAt: null,
   }
 }

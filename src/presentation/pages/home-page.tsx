@@ -4,42 +4,47 @@ import { useTimer } from '@/presentation/hooks/use-timer'
 import { useActivities } from '@/presentation/hooks/use-activities'
 import { useSessions } from '@/presentation/hooks/use-sessions'
 import { useBooks } from '@/presentation/hooks/use-books'
-import { useAuth } from '@/presentation/hooks/use-auth'
-import { useSync } from '@/presentation/hooks/use-sync'
 import { useRepositories } from '@/presentation/providers/app-provider'
-import { ActivityCard } from '@/presentation/components/activity-card'
 import { TimerDisplay } from '@/presentation/components/timer-display'
-import { TodaySummary } from '@/presentation/components/today-summary'
 import { ReadingStartForm } from '@/presentation/components/reading-start-form'
 import { ReadingStopForm } from '@/presentation/components/reading-stop-form'
-import { calculateTotalTime } from '@/domain/services/total-time-calculator'
 import { calculateTimeByActivity } from '@/domain/services/time-by-activity-calculator'
-import { ActivityTimeBreakdown } from '@/domain/types'
+import { ActivityTimeBreakdown, ReadingDetailsData } from '@/domain/types'
+import { ACTIVITY_COLORS } from '@/domain/constants'
+import { useAuth } from '@/presentation/hooks/use-auth'
+
+function formatDuration(ms: number): string {
+  const minutes = Math.round(ms / 60000)
+  if (minutes < 60) return `${minutes}м`
+  const hours = Math.floor(minutes / 60)
+  const remaining = minutes % 60
+  return remaining > 0 ? `${hours}ч ${remaining}м` : `${hours}ч`
+}
 
 export function HomePage() {
   const navigate = useNavigate()
-  const { signOut } = useAuth()
-  const { activities, loading: activitiesLoading } = useActivities()
+  const { user } = useAuth()
+  const { activeActivities: activities, loading: activitiesLoading, error: activitiesError } = useActivities()
   const { activeSession, elapsedMs, isRunning, start, stop } = useTimer()
   const { getByDateRange } = useSessions()
   const { books, activeBooks, createBook } = useBooks()
   const { sessionRepo } = useRepositories()
   const [todayBreakdown, setTodayBreakdown] = useState<ActivityTimeBreakdown[]>([])
-  const [todayTotal, setTodayTotal] = useState(0)
   const [showReadingStart, setShowReadingStart] = useState(false)
   const [showReadingStop, setShowReadingStop] = useState(false)
+  const [showConfirm, setShowConfirm] = useState(false)
+  const [showComplete, setShowComplete] = useState(false)
+  const [lastSessionMs, setLastSessionMs] = useState(0)
   const [selectedActivityId, setSelectedActivityId] = useState<string | null>(null)
+  const [allReadingDetails, setAllReadingDetails] = useState<ReadingDetailsData[]>([])
   const [currentBookId, setCurrentBookId] = useState<string | null>(null)
 
-  useSync()
-
   useEffect(() => {
-    if (!activitiesLoading && activities.length === 0) {
+    if (!activitiesLoading && !activitiesError && activities.length === 0) {
       navigate('/onboarding')
     }
-  }, [activitiesLoading, activities, navigate])
+  }, [activitiesLoading, activitiesError, activities, navigate])
 
-  // Restore currentBookId from active session's reading details on mount
   useEffect(() => {
     if (!activeSession) return
     sessionRepo.getReadingDetails(activeSession.id).then((details) => {
@@ -47,12 +52,16 @@ export function HomePage() {
     })
   }, [activeSession, sessionRepo])
 
+  useEffect(() => {
+    if (!user) return
+    sessionRepo.getReadingDetailsByDateRange(user.id, '2000-01-01', '2099-12-31').then(setAllReadingDetails)
+  }, [user, sessionRepo, books])
+
   const today = new Date().toISOString().slice(0, 10)
 
   useEffect(() => {
     getByDateRange(today, today).then((sessions) => {
       setTodayBreakdown(calculateTimeByActivity(sessions, activities))
-      setTodayTotal(calculateTotalTime(sessions))
     })
   }, [today, activities, isRunning, getByDateRange])
 
@@ -66,27 +75,68 @@ export function HomePage() {
 
   function handleActivityTap(activityId: string) {
     const activity = activities.find((a) => a.id === activityId)
+    setSelectedActivityId(activityId)
     if (activity?.type === 'reading') {
-      setSelectedActivityId(activityId)
       setShowReadingStart(true)
       return
     }
-    start(activityId)
+    setShowConfirm(true)
   }
 
+  function handleConfirmStart() {
+    if (!selectedActivityId) return
+    start(selectedActivityId)
+    // НЕ сбрасываем showConfirm — условие рендера (showConfirm || isRunning) удержит таймер на экране
+  }
+
+  const [lastSessionId, setLastSessionId] = useState<string | null>(null)
+
   function handleStop() {
+    const sessionId = activeSession?.id ?? null
+    const ms = elapsedMs
+
     if (activeActivity?.type === 'reading') {
+      setLastSessionMs(ms)
+      setLastSessionId(sessionId)
+      stop() // stop immediately, no reading details yet
       setShowReadingStop(true)
       return
     }
+    setLastSessionMs(ms)
     stop()
+    setShowComplete(true)
+  }
+
+  const selectedActivity = selectedActivityId ? activities.find((a) => a.id === selectedActivityId) : null
+
+
+  if (showComplete && selectedActivity) {
+    return (
+      <main className="flex-1 flex flex-col items-center justify-center px-6 pt-14 pb-20 min-h-[80vh]">
+        <section className="w-full max-w-md flex flex-col items-center text-center">
+          <div className="w-20 h-20 rounded-full bg-primary-container/20 flex items-center justify-center mb-6">
+            <span className="material-symbols-outlined text-primary text-4xl" style={{ fontVariationSettings: "'FILL' 1" }}>check_circle</span>
+          </div>
+          <h2 className="font-headline text-2xl font-bold text-on-surface tracking-tight mb-2">Готово!</h2>
+          <p className="text-on-surface-variant mb-1">{selectedActivity.name}</p>
+          <p className="text-primary font-bold text-lg mb-8">{formatDuration(lastSessionMs)}</p>
+          <button
+            onClick={() => { setShowComplete(false); setSelectedActivityId(null) }}
+            className="px-8 py-3 bg-gradient-to-r from-primary to-primary-container text-on-primary font-semibold rounded-xl shadow-lg active:scale-[0.98] transition-all"
+          >
+            На главную
+          </button>
+        </section>
+      </main>
+    )
   }
 
   if (showReadingStart) {
     return (
-      <div className="home-page">
+      <main className="pt-20 px-4 max-w-md mx-auto pb-24">
         <ReadingStartForm
           books={activeBooks}
+          readingDetails={allReadingDetails}
           onStart={(bookId, startPage) => {
             start(selectedActivityId!, { bookId, startPage })
             setShowReadingStart(false)
@@ -95,53 +145,91 @@ export function HomePage() {
           onCreateBook={createBook}
           onCancel={() => setShowReadingStart(false)}
         />
-      </div>
+      </main>
     )
   }
 
   if (showReadingStop) {
     return (
-      <div className="home-page">
+      <main className="pt-20 px-4 max-w-md mx-auto pb-24">
         <ReadingStopForm
           bookTitle={currentBookTitle}
-          onStop={(endPage, comment) => {
-            stop({ bookId: currentBookId!, endPage, comment })
+          sessionMs={lastSessionMs}
+          lastPage={currentBookId ? Math.max(...allReadingDetails.filter((d) => d.bookId === currentBookId).map((d) => d.endPage ?? d.startPage), 0) : 0}
+          onStop={async (endPage, comment) => {
+            if (lastSessionId && currentBookId) {
+              await sessionRepo.saveReadingDetails({
+                sessionId: lastSessionId,
+                bookId: currentBookId,
+                startPage: allReadingDetails.filter((d) => d.bookId === currentBookId).reduce((max, d) => Math.max(max, d.endPage ?? d.startPage), 0),
+                endPage,
+                comment,
+              })
+            }
             setShowReadingStop(false)
             setCurrentBookId(null)
+            setLastSessionId(null)
           }}
         />
-      </div>
+      </main>
+    )
+  }
+
+  if ((showConfirm || isRunning) && (selectedActivity || activeActivity)) {
+    const activity = activeActivity ?? selectedActivity!
+    const todayTime = todayBreakdown.find((b) => b.activityId === activity.id)?.totalMs ?? 0
+    return (
+      <TimerDisplay
+        elapsedMs={elapsedMs}
+        activityName={activity.name}
+        activityColor={activity.color ?? ACTIVITY_COLORS[0]}
+        todayMs={todayTime}
+        isRunning={isRunning}
+        onStart={handleConfirmStart}
+        onStop={handleStop}
+        onBack={() => { setShowConfirm(false); setSelectedActivityId(null) }}
+      />
     )
   }
 
   return (
-    <div className="home-page">
-      <header className="home-page__header">
-        <h1>Тальбина</h1>
-        <button onClick={() => signOut().catch(() => {})} className="home-page__logout">Выйти</button>
-      </header>
+    <main className="pt-20 px-4 max-w-md mx-auto pb-24">
+      {/* Header */}
+      <section className="mb-6">
+        <h2 className="font-headline text-2xl font-bold text-on-surface leading-tight">Чем займёмся сегодня?</h2>
+      </section>
 
-      {isRunning && activeActivity ? (
-        <TimerDisplay
-          elapsedMs={elapsedMs}
-          activityName={activeActivity.name}
-          activityIcon={activeActivity.icon}
-          onStop={handleStop}
-        />
-      ) : (
-        <div className="activity-grid">
-          {activities.map((activity) => (
-            <ActivityCard
+      {/* Activities */}
+      <section className="mb-10 space-y-2">
+        {activities.map((activity) => {
+          const color = activity.color ?? ACTIVITY_COLORS[0]
+          const todayTime = todayBreakdown.find((b) => b.activityId === activity.id)?.totalMs ?? 0
+          return (
+            <button
               key={activity.id}
-              name={activity.name}
-              icon={activity.icon}
               onClick={() => handleActivityTap(activity.id)}
-            />
-          ))}
-        </div>
-      )}
+              className="w-full flex items-center gap-3 p-3.5 bg-surface-container-lowest rounded-xl border border-outline-variant/15 hover:bg-surface-container-low active:scale-[0.98] transition-all text-left"
+            >
+              <div className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: color }} />
+              <div className="flex-1">
+                <span className="font-semibold text-on-surface text-sm">{activity.name}</span>
+                {todayTime > 0 && (
+                  <p className="text-[11px] text-on-surface-variant mt-0.5">{formatDuration(todayTime)} сегодня</p>
+                )}
+              </div>
+              <span className="material-symbols-outlined text-on-surface-variant/30 text-lg">chevron_right</span>
+            </button>
+          )
+        })}
+        <button
+          onClick={() => navigate('/onboarding')}
+          className="w-full flex items-center gap-3 p-3.5 rounded-xl border-2 border-dashed border-outline-variant/30 hover:border-primary/30 hover:bg-surface-container-low transition-all"
+        >
+          <div className="w-2.5 h-2.5 rounded-full shrink-0 border-2 border-dashed border-outline-variant/50" />
+          <span className="text-sm font-medium text-on-surface-variant">Добавить</span>
+        </button>
+      </section>
 
-      <TodaySummary breakdown={todayBreakdown} totalMs={todayTotal} />
-    </div>
+    </main>
   )
 }

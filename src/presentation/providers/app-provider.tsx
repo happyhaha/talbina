@@ -1,7 +1,7 @@
 import { createContext, useContext, useMemo } from 'react'
-import { LocalActivityRepository } from '@/infrastructure/storage/local-activity-repository'
-import { LocalSessionRepository } from '@/infrastructure/storage/local-session-repository'
-import { LocalBookRepository } from '@/infrastructure/storage/local-book-repository'
+import { SupabaseActivityRepository } from '@/infrastructure/supabase/supabase-activity-repository'
+import { SupabaseSessionRepository } from '@/infrastructure/supabase/supabase-session-repository'
+import { SupabaseBookRepository } from '@/infrastructure/supabase/supabase-book-repository'
 import { ActivityRepository } from '@/application/ports/activity-repository'
 import { SessionRepository } from '@/application/ports/session-repository'
 import { BookRepository } from '@/application/ports/book-repository'
@@ -16,9 +16,9 @@ const RepoContext = createContext<Repositories | null>(null)
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
   const repos = useMemo(() => ({
-    activityRepo: new LocalActivityRepository(),
-    sessionRepo: new LocalSessionRepository(),
-    bookRepo: new LocalBookRepository(),
+    activityRepo: new SupabaseActivityRepository(),
+    sessionRepo: new SupabaseSessionRepository(),
+    bookRepo: new SupabaseBookRepository(),
   }), [])
 
   return <RepoContext.Provider value={repos}>{children}</RepoContext.Provider>
