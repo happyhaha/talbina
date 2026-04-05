@@ -158,7 +158,8 @@ export function HomePage() {
 
   if (showReadingStop) {
     return (
-      <main className="pt-20 px-4 max-w-md mx-auto pb-24">
+      <div className="fixed inset-0 z-[100] bg-surface">
+      <main className="pt-12 px-4 max-w-md mx-auto pb-24">
         <ReadingStopForm
           bookTitle={currentBookTitle}
           sessionMs={lastSessionMs}
@@ -179,6 +180,7 @@ export function HomePage() {
           }}
         />
       </main>
+      </div>
     )
   }
 
