@@ -13,6 +13,7 @@ export function useTimer() {
   const [activeSession, setActiveSession] = useState<SessionData | null>(null)
   const [elapsedMs, setElapsedMs] = useState(0)
   const intervalRef = useRef<number | null>(null)
+  const handleStopRef = useRef<((readingDetails?: { bookId: string; endPage: number; comment: string | null }) => Promise<SessionData | undefined>) | null>(null)
 
   useEffect(() => {
     if (!user) return
@@ -28,7 +29,7 @@ export function useTimer() {
 
     function tick() {
       if (activeSession && isExpired(activeSession)) {
-        handleStop()
+        handleStopRef.current?.()
         return
       }
       setElapsedMs(activeSession ? getElapsedMs(activeSession) : 0)
@@ -71,6 +72,8 @@ export function useTimer() {
     setActiveSession(null)
     return stopped
   }, [user, sessionRepo])
+
+  handleStopRef.current = handleStop
 
   return {
     activeSession,

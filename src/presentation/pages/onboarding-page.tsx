@@ -1,11 +1,13 @@
 import { useState } from 'react'
 import { useActivities } from '@/presentation/hooks/use-activities'
 import { useNavigate } from 'react-router-dom'
+import { useAuth } from '@/presentation/hooks/use-auth'
 import { SYSTEM_ACTIVITIES } from '@/domain/constants'
 
 export function OnboardingPage() {
   const { activities, createActivity, addSystemActivity } = useActivities()
   const navigate = useNavigate()
+  const { signOut } = useAuth()
   const [customName, setCustomName] = useState('')
   const [customIcon, setCustomIcon] = useState('')
 
@@ -27,6 +29,7 @@ export function OnboardingPage() {
   return (
     <div className="onboarding-page">
       <h1>Тальбина</h1>
+      <button onClick={() => signOut().catch(() => {})} className="home-page__logout">Выйти</button>
       <h2>Добавь занятия</h2>
       <div className="onboarding-section">
         <h3>Готовые занятия</h3>

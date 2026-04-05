@@ -28,7 +28,7 @@ export function useWeeklyStats() {
   const [streak, setStreak] = useState<StreakResult>({ activityId: null, currentStreak: 0, longestStreak: 0 })
 
   useEffect(() => {
-    if (!user) return
+    if (!user || activities.length === 0) return
     const [from, to] = getWeekRange()
     const today = new Date().toISOString().slice(0, 10)
 

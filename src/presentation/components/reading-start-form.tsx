@@ -1,4 +1,4 @@
-import { useState, FormEvent } from 'react'
+import { useState, useEffect, FormEvent } from 'react'
 import { BookData } from '@/domain/types'
 
 interface ReadingStartFormProps {
@@ -11,6 +11,12 @@ interface ReadingStartFormProps {
 export function ReadingStartForm({ books, onStart, onCreateBook, onCancel }: ReadingStartFormProps) {
   const [selectedBookId, setSelectedBookId] = useState(books[0]?.id ?? '')
   const [startPage, setStartPage] = useState('')
+  useEffect(() => {
+    if (books.length > 0 && !books.find(b => b.id === selectedBookId)) {
+      setSelectedBookId(books[books.length - 1].id)
+    }
+  }, [books])
+
   const [showNewBook, setShowNewBook] = useState(false)
   const [newTitle, setNewTitle] = useState('')
   const [newAuthor, setNewAuthor] = useState('')

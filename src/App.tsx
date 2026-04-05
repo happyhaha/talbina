@@ -1,10 +1,13 @@
+import { AuthProvider } from '@/presentation/providers/auth-provider'
 import { AppProvider } from '@/presentation/providers/app-provider'
 import { AppRouter } from '@/presentation/router'
 
 export default function App() {
   return (
-    <AppProvider>
-      <AppRouter />
-    </AppProvider>
+    <AuthProvider>
+      <AppProvider>
+        <AppRouter />
+      </AppProvider>
+    </AuthProvider>
   )
 }
