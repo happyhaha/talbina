@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { useTimer } from '@/presentation/hooks/use-timer'
 import { useActivities } from '@/presentation/hooks/use-activities'
 import { useSessions } from '@/presentation/hooks/use-sessions'
@@ -12,8 +13,9 @@ import { calculateTimeByActivity } from '@/domain/services/time-by-activity-calc
 import { ActivityTimeBreakdown } from '@/domain/types'
 
 export function HomePage() {
+  const navigate = useNavigate()
   const { signOut } = useAuth()
-  const { activities } = useActivities()
+  const { activities, loading: activitiesLoading } = useActivities()
   const { activeSession, elapsedMs, isRunning, start, stop } = useTimer()
   const { getByDateRange } = useSessions()
   const [todayBreakdown, setTodayBreakdown] = useState<ActivityTimeBreakdown[]>([])
@@ -22,6 +24,12 @@ export function HomePage() {
   const [showReadingStop, setShowReadingStop] = useState(false)
 
   useSync()
+
+  useEffect(() => {
+    if (!activitiesLoading && activities.length === 0) {
+      navigate('/onboarding')
+    }
+  }, [activitiesLoading, activities, navigate])
 
   const today = new Date().toISOString().slice(0, 10)
 
