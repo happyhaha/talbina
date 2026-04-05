@@ -1,5 +1,10 @@
+import { AppProvider } from '@/presentation/providers/app-provider'
 import { AppRouter } from '@/presentation/router'
 
 export default function App() {
-  return <AppRouter />
+  return (
+    <AppProvider>
+      <AppRouter />
+    </AppProvider>
+  )
 }
