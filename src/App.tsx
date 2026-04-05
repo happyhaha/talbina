@@ -1,9 +1,5 @@
-function App() {
-  return (
-    <div>
-      <h1>Talbina</h1>
-    </div>
-  )
-}
+import { AppRouter } from '@/presentation/router'
 
-export default App
+export default function App() {
+  return <AppRouter />
+}
