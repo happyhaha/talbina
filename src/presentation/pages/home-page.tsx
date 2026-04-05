@@ -55,7 +55,7 @@ export function HomePage() {
   useEffect(() => {
     if (!user) return
     sessionRepo.getReadingDetailsByDateRange(user.id, '2000-01-01', '2099-12-31').then(setAllReadingDetails)
-  }, [user, sessionRepo, books])
+  }, [user, sessionRepo, books, activeSession])
 
   const today = new Date().toISOString().slice(0, 10)
 
@@ -90,15 +90,21 @@ export function HomePage() {
   }
 
   const [lastSessionId, setLastSessionId] = useState<string | null>(null)
+  const [lastStartPage, setLastStartPage] = useState(0)
 
   function handleStop() {
     const sessionId = activeSession?.id ?? null
     const ms = elapsedMs
 
     if (activeActivity?.type === 'reading') {
+      // Calculate lastPage before stopping
+      const currentLastPage = currentBookId
+        ? Math.max(...allReadingDetails.filter((d) => d.bookId === currentBookId).map((d) => d.endPage ?? d.startPage), 0)
+        : 0
+      setLastStartPage(currentLastPage)
       setLastSessionMs(ms)
       setLastSessionId(sessionId)
-      stop() // stop immediately, no reading details yet
+      stop()
       setShowReadingStop(true)
       return
     }
@@ -155,13 +161,13 @@ export function HomePage() {
         <ReadingStopForm
           bookTitle={currentBookTitle}
           sessionMs={lastSessionMs}
-          lastPage={currentBookId ? Math.max(...allReadingDetails.filter((d) => d.bookId === currentBookId).map((d) => d.endPage ?? d.startPage), 0) : 0}
+          lastPage={lastStartPage}
           onStop={async (endPage, comment) => {
             if (lastSessionId && currentBookId) {
               await sessionRepo.saveReadingDetails({
                 sessionId: lastSessionId,
                 bookId: currentBookId,
-                startPage: allReadingDetails.filter((d) => d.bookId === currentBookId).reduce((max, d) => Math.max(max, d.endPage ?? d.startPage), 0),
+                startPage: lastStartPage,
                 endPage,
                 comment,
               })
