@@ -1,6 +1,6 @@
 import { BookData, UserId, BookId } from '@/domain/types'
 import { BookRepository } from '@/application/ports/book-repository'
-import { createBook, finishBook } from '@/domain/entities/book'
+import { createBook, createFinishedBook, finishBook, updateBook } from '@/domain/entities/book'
 
 interface CreateBookInput {
   userId: UserId
@@ -31,4 +31,51 @@ export async function finishBookUseCase(
   const finished = finishBook(book)
   await bookRepo.save(finished)
   return finished
+}
+
+interface CreateFinishedBookInput {
+  userId: UserId
+  title: string
+  author?: string
+  totalPages?: number
+  coverUrl?: string
+  rating?: number
+  readMonth: number
+  readYear: number
+  note?: string
+}
+
+export async function createFinishedBookUseCase(
+  bookRepo: BookRepository,
+  input: CreateFinishedBookInput
+): Promise<BookData> {
+  const book = createFinishedBook(input)
+  await bookRepo.save(book)
+  return book
+}
+
+interface UpdateBookInput {
+  title?: string
+  author?: string
+  totalPages?: number
+  coverUrl?: string
+  rating?: number
+  readMonth?: number
+  readYear?: number
+  note?: string
+}
+
+export async function updateBookUseCase(
+  bookRepo: BookRepository,
+  bookId: BookId,
+  input: UpdateBookInput
+): Promise<BookData> {
+  const book = await bookRepo.getById(bookId)
+  if (!book) {
+    throw new Error('Книга не найдена')
+  }
+
+  const updated = updateBook(book, input)
+  await bookRepo.save(updated)
+  return updated
 }

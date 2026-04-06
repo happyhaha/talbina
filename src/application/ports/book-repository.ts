@@ -5,5 +5,6 @@ export interface BookRepository {
   getByStatus(userId: UserId, status: 'reading' | 'finished'): Promise<BookData[]>
   getById(id: BookId): Promise<BookData | null>
   save(book: BookData): Promise<void>
+  update(book: BookData): Promise<void>
   updateCoverUrl(bookId: BookId, coverUrl: string): Promise<void>
 }

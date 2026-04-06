@@ -54,6 +54,11 @@ export class SupabaseBookRepository implements BookRepository {
     if (error) throw error
   }
 
+  async update(book: BookData): Promise<void> {
+    const { error } = await supabase.from('books').update(toRow(book)).eq('id', book.id)
+    if (error) throw error
+  }
+
   async updateCoverUrl(bookId: string, coverUrl: string): Promise<void> {
     const { error } = await supabase.from('books').update({ cover_url: coverUrl }).eq('id', bookId)
     if (error) throw error
