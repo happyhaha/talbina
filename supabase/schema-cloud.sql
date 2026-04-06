@@ -45,6 +45,12 @@ CREATE TABLE books (
   finished_at TIMESTAMPTZ
 );
 
+-- Reading diary fields
+ALTER TABLE books ADD COLUMN IF NOT EXISTS rating INTEGER;
+ALTER TABLE books ADD COLUMN IF NOT EXISTS read_month INTEGER;
+ALTER TABLE books ADD COLUMN IF NOT EXISTS read_year INTEGER;
+ALTER TABLE books ADD COLUMN IF NOT EXISTS note TEXT;
+
 ALTER TABLE books ENABLE ROW LEVEL SECURITY;
 CREATE POLICY books_own ON books FOR ALL USING (user_id = auth.uid()) WITH CHECK (user_id = auth.uid());
 
