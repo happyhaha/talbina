@@ -5,12 +5,13 @@ const MONTH_NAMES = [
   'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь',
 ]
 
-const PADDING = 40
-const BOOK_ROW_HEIGHT = 70
-const HEADER_HEIGHT = 100
-const FOOTER_HEIGHT = 60
-const CANVAS_WIDTH = 600
-const COVER_SIZE = 50
+const SCALE = 2
+const PADDING = 40 * SCALE
+const BOOK_ROW_HEIGHT = 70 * SCALE
+const HEADER_HEIGHT = 100 * SCALE
+const FOOTER_HEIGHT = 60 * SCALE
+const CANVAS_WIDTH = 600 * SCALE
+const COVER_SIZE = 50 * SCALE
 const STAR = '★'
 
 function loadImage(src: string): Promise<HTMLImageElement> {
@@ -40,19 +41,19 @@ export async function generateMonthImage(
 
   // Header
   ctx.fillStyle = '#894e58'
-  ctx.font = 'bold 28px Inter, sans-serif'
-  ctx.fillText(`${MONTH_NAMES[month - 1]} ${year}`, PADDING, PADDING + 32)
+  ctx.font = `bold ${28 * SCALE}px Inter, sans-serif`
+  ctx.fillText(`${MONTH_NAMES[month - 1]} ${year}`, PADDING, PADDING + 32 * SCALE)
 
   ctx.fillStyle = '#894e58'
   ctx.globalAlpha = 0.6
-  ctx.font = '14px Inter, sans-serif'
-  ctx.fillText(`${books.length} ${pluralizeBooks(books.length)}`, PADDING, PADDING + 56)
+  ctx.font = `${14 * SCALE}px Inter, sans-serif`
+  ctx.fillText(`${books.length} ${pluralizeBooks(books.length)}`, PADDING, PADDING + 56 * SCALE)
   ctx.globalAlpha = 1
 
   // Line
   ctx.strokeStyle = '#894e58'
   ctx.globalAlpha = 0.15
-  ctx.lineWidth = 1
+  ctx.lineWidth = SCALE
   ctx.beginPath()
   ctx.moveTo(PADDING, HEADER_HEIGHT)
   ctx.lineTo(CANVAS_WIDTH - PADDING, HEADER_HEIGHT)
@@ -64,7 +65,7 @@ export async function generateMonthImage(
 
   for (let i = 0; i < books.length; i++) {
     const book = books[i]
-    const y = HEADER_HEIGHT + i * BOOK_ROW_HEIGHT + 12
+    const y = HEADER_HEIGHT + i * BOOK_ROW_HEIGHT + 12 * SCALE
 
     // Cover
     if (book.coverUrl) {
@@ -75,7 +76,7 @@ export async function generateMonthImage(
           coverCache.set(book.coverUrl, img)
         }
         ctx.save()
-        roundRect(ctx, PADDING, y, COVER_SIZE * 0.7, COVER_SIZE, 4)
+        roundRect(ctx, PADDING, y, COVER_SIZE * 0.7, COVER_SIZE, 4 * SCALE)
         ctx.clip()
         ctx.drawImage(img, PADDING, y, COVER_SIZE * 0.7, COVER_SIZE)
         ctx.restore()
@@ -86,26 +87,26 @@ export async function generateMonthImage(
       drawPlaceholder(ctx, PADDING, y)
     }
 
-    const textX = PADDING + COVER_SIZE * 0.7 + 14
+    const textX = PADDING + COVER_SIZE * 0.7 + 14 * SCALE
 
     // Title
     ctx.fillStyle = '#1C1B1F'
-    ctx.font = 'bold 15px Inter, sans-serif'
-    const titleMaxWidth = CANVAS_WIDTH - textX - PADDING - 50
-    ctx.fillText(truncate(book.title, ctx, titleMaxWidth), textX, y + 22)
+    ctx.font = `bold ${15 * SCALE}px Inter, sans-serif`
+    const titleMaxWidth = CANVAS_WIDTH - textX - PADDING - 50 * SCALE
+    ctx.fillText(truncate(book.title, ctx, titleMaxWidth), textX, y + 22 * SCALE)
 
     // Author
     if (book.author) {
       ctx.fillStyle = '#6B6B6B'
-      ctx.font = '13px Inter, sans-serif'
-      ctx.fillText(truncate(book.author, ctx, titleMaxWidth), textX, y + 40)
+      ctx.font = `${13 * SCALE}px Inter, sans-serif`
+      ctx.fillText(truncate(book.author, ctx, titleMaxWidth), textX, y + 40 * SCALE)
     }
 
     // Rating
     if (book.rating) {
       ctx.fillStyle = '#894e58'
-      ctx.font = '13px Inter, sans-serif'
-      ctx.fillText(`${STAR} ${book.rating}/10`, CANVAS_WIDTH - PADDING - 50, y + 30)
+      ctx.font = `${13 * SCALE}px Inter, sans-serif`
+      ctx.fillText(`${STAR} ${book.rating}/10`, CANVAS_WIDTH - PADDING - 50 * SCALE, y + 30 * SCALE)
     }
 
     // Divider
@@ -113,19 +114,19 @@ export async function generateMonthImage(
       ctx.strokeStyle = '#894e58'
       ctx.globalAlpha = 0.07
       ctx.beginPath()
-      ctx.moveTo(textX, y + BOOK_ROW_HEIGHT - 4)
-      ctx.lineTo(CANVAS_WIDTH - PADDING, y + BOOK_ROW_HEIGHT - 4)
+      ctx.moveTo(textX, y + BOOK_ROW_HEIGHT - 4 * SCALE)
+      ctx.lineTo(CANVAS_WIDTH - PADDING, y + BOOK_ROW_HEIGHT - 4 * SCALE)
       ctx.stroke()
       ctx.globalAlpha = 1
     }
   }
 
   // Footer
-  const footerY = HEADER_HEIGHT + books.length * BOOK_ROW_HEIGHT + 20
+  const footerY = HEADER_HEIGHT + books.length * BOOK_ROW_HEIGHT + 20 * SCALE
   ctx.fillStyle = '#894e58'
   ctx.globalAlpha = 0.3
-  ctx.font = '12px Inter, sans-serif'
-  ctx.fillText('talbina', CANVAS_WIDTH - PADDING - ctx.measureText('talbina').width, footerY + 20)
+  ctx.font = `${12 * SCALE}px Inter, sans-serif`
+  ctx.fillText('talbina', CANVAS_WIDTH - PADDING - ctx.measureText('talbina').width, footerY + 20 * SCALE)
   ctx.globalAlpha = 1
 
   return new Promise((resolve) => {
@@ -135,12 +136,12 @@ export async function generateMonthImage(
 
 function drawPlaceholder(ctx: CanvasRenderingContext2D, x: number, y: number) {
   ctx.fillStyle = '#F0E0E3'
-  roundRect(ctx, x, y, COVER_SIZE * 0.7, COVER_SIZE, 4)
+  roundRect(ctx, x, y, COVER_SIZE * 0.7, COVER_SIZE, 4 * SCALE)
   ctx.fill()
   ctx.fillStyle = '#894e58'
   ctx.globalAlpha = 0.4
-  ctx.font = '20px Inter, sans-serif'
-  ctx.fillText('📖', x + 6, y + 33)
+  ctx.font = `${20 * SCALE}px Inter, sans-serif`
+  ctx.fillText('📖', x + 6 * SCALE, y + 33 * SCALE)
   ctx.globalAlpha = 1
 }
 
