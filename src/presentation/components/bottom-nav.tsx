@@ -1,7 +1,8 @@
-import { Link, useLocation } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 
 export function BottomNav() {
   const { pathname } = useLocation()
+  const navigate = useNavigate()
 
   const items = [
     { path: '/', label: 'Главная', icon: 'home' },
@@ -17,6 +18,12 @@ export function BottomNav() {
           <Link
             key={item.path}
             to={item.path}
+            onClick={(e) => {
+              if (item.path === '/' && pathname === '/') {
+                e.preventDefault()
+                navigate('/', { state: { resetToHome: Date.now() } })
+              }
+            }}
             className={active
               ? 'flex flex-col items-center justify-center bg-primary-container/20 text-primary rounded-xl px-3 py-1 active:scale-90 transition-all duration-300'
               : 'flex flex-col items-center justify-center text-on-surface/50 px-3 py-1 active:scale-90 transition-all duration-300 hover:bg-surface-container-low'

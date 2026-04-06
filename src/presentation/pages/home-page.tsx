@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useLocation } from 'react-router-dom'
 import { useTimer } from '@/presentation/hooks/use-timer'
 import { useActivities } from '@/presentation/hooks/use-activities'
 import { useSessions } from '@/presentation/hooks/use-sessions'
@@ -23,6 +23,7 @@ function formatDuration(ms: number): string {
 
 export function HomePage() {
   const navigate = useNavigate()
+  const location = useLocation()
   const { user } = useAuth()
   const { activeActivities: activities, loading: activitiesLoading, error: activitiesError } = useActivities()
   const { activeSession, elapsedMs, isRunning, start, stop } = useTimer()
@@ -44,6 +45,17 @@ export function HomePage() {
       navigate('/onboarding')
     }
   }, [activitiesLoading, activitiesError, activities, navigate])
+
+  useEffect(() => {
+    const state = location.state as { resetToHome?: number } | null
+    if (state?.resetToHome) {
+      setShowConfirm(false)
+      setShowReadingStart(false)
+      setShowReadingStop(false)
+      setSelectedActivityId(null)
+      navigate('/', { replace: true, state: null })
+    }
+  }, [location.state])
 
   useEffect(() => {
     if (!activeSession) return
