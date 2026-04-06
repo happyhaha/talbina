@@ -4,11 +4,8 @@ import { useUserSettings } from '@/presentation/hooks/use-user-settings'
 import { LoginPage } from '@/presentation/pages/login-page'
 import { RegisterPage } from '@/presentation/pages/register-page'
 import { WelcomePage } from '@/presentation/pages/welcome-page'
-import { HomePage } from '@/presentation/pages/home-page'
-import { OnboardingPage } from '@/presentation/pages/onboarding-page'
+import { ReadingPage } from '@/presentation/pages/reading-page'
 import { OnboardingFlowPage } from '@/presentation/pages/onboarding-flow-page'
-import { StatsPage } from '@/presentation/pages/stats-page'
-import { ActivityDetailPage } from '@/presentation/pages/activity-detail-page'
 import { ProfilePage } from '@/presentation/pages/profile-page'
 import { LibraryPage } from '@/presentation/pages/library-page'
 import { BookDetailPage } from '@/presentation/pages/book-detail-page'
@@ -58,14 +55,11 @@ export function AppRouter() {
         <Route path="/login" element={<GuestRoute><LoginPage /></GuestRoute>} />
         <Route path="/register" element={<GuestRoute><RegisterPage /></GuestRoute>} />
         <Route path="/welcome" element={<WelcomeRoute><WelcomePage /></WelcomeRoute>} />
-        <Route path="/" element={<ProtectedRoute><HomePage /></ProtectedRoute>} />
-        <Route path="/onboarding" element={<ProtectedRoute><OnboardingPage /></ProtectedRoute>} />
-        <Route path="/onboarding-flow" element={<ProtectedRoute><OnboardingFlowPage /></ProtectedRoute>} />
-        <Route path="/stats" element={<ProtectedRoute><StatsPage /></ProtectedRoute>} />
-        <Route path="/stats/:activityId" element={<ProtectedRoute><ActivityDetailPage /></ProtectedRoute>} />
+        <Route path="/onboarding" element={<ProtectedRoute><OnboardingFlowPage /></ProtectedRoute>} />
+        <Route path="/" element={<ProtectedRoute><ReadingPage /></ProtectedRoute>} />
         <Route path="/library" element={<ProtectedRoute><LibraryPage /></ProtectedRoute>} />
-        <Route path="/book/:bookId" element={<ProtectedRoute><BookDetailPage /></ProtectedRoute>} />
         <Route path="/progress" element={<ProtectedRoute><ProgressPage /></ProtectedRoute>} />
+        <Route path="/book/:bookId" element={<ProtectedRoute><BookDetailPage /></ProtectedRoute>} />
         <Route path="/profile" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
