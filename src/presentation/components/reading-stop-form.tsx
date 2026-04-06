@@ -1,10 +1,13 @@
-import { useState, FormEvent } from 'react'
+import { useState, useEffect, FormEvent } from 'react'
 
 interface ReadingStopFormProps {
   bookTitle: string
   sessionMs: number
   lastPage: number
+  totalPages: number | null
   onStop: (endPage: number, comment: string | null) => void
+  onFinishBook?: () => void
+  onDismiss: () => void
 }
 
 function formatDuration(ms: number): string {
@@ -15,10 +18,43 @@ function formatDuration(ms: number): string {
   return remaining > 0 ? `${hours}ч ${remaining}м` : `${hours}ч`
 }
 
-export function ReadingStopForm({ bookTitle, sessionMs, lastPage, onStop }: ReadingStopFormProps) {
+const CONFETTI_COLORS = ['#894e58', '#feb2bd', '#f4a261', '#e76f51', '#2a9d8f', '#e9c46a', '#264653']
+
+function ConfettiPiece({ index }: { index: number }) {
+  const color = CONFETTI_COLORS[index % CONFETTI_COLORS.length]
+  const left = Math.random() * 100
+  const delay = Math.random() * 2
+  const duration = 2 + Math.random() * 2
+  const size = 6 + Math.random() * 6
+  const rotation = Math.random() * 360
+
+  return (
+    <div
+      className="absolute top-0 animate-confetti-fall"
+      style={{
+        left: `${left}%`,
+        animationDelay: `${delay}s`,
+        animationDuration: `${duration}s`,
+      }}
+    >
+      <div
+        style={{
+          width: size,
+          height: size * 0.6,
+          backgroundColor: color,
+          borderRadius: 2,
+          transform: `rotate(${rotation}deg)`,
+        }}
+      />
+    </div>
+  )
+}
+
+export function ReadingStopForm({ bookTitle, sessionMs, lastPage, totalPages, onStop, onFinishBook, onDismiss }: ReadingStopFormProps) {
   const [endPage, setEndPage] = useState('')
   const [comment, setComment] = useState('')
   const [error, setError] = useState<string | null>(null)
+  const [showBookComplete, setShowBookComplete] = useState(false)
 
   function handleSubmit(e: FormEvent) {
     e.preventDefault()
@@ -28,7 +64,42 @@ export function ReadingStopForm({ bookTitle, sessionMs, lastPage, onStop }: Read
       return
     }
     setError(null)
+
     onStop(page, comment.trim() || null)
+    if (totalPages && page >= totalPages) {
+      onFinishBook?.()
+      setShowBookComplete(true)
+    } else {
+      onDismiss()
+    }
+  }
+
+  if (showBookComplete) {
+    return (
+      <section className="flex flex-col items-center justify-center min-h-[80vh] px-4 text-center relative overflow-hidden">
+        {/* Confetti */}
+        <div className="absolute inset-0 pointer-events-none overflow-hidden">
+          {Array.from({ length: 40 }).map((_, i) => (
+            <ConfettiPiece key={i} index={i} />
+          ))}
+        </div>
+
+        <div className="relative z-10">
+          <div className="text-7xl mb-6">🎉</div>
+          <h2 className="font-headline text-3xl font-bold text-on-surface mb-3 tracking-tight">
+            Книга прочитана!
+          </h2>
+          <p className="text-on-surface-variant text-lg font-medium mb-2">{bookTitle}</p>
+          <p className="text-on-surface-variant/60 text-sm mb-10">{totalPages} стр.</p>
+          <button
+            onClick={onDismiss}
+            className="px-8 py-3 bg-gradient-to-r from-primary to-primary-container text-on-primary font-semibold rounded-xl shadow-lg active:scale-[0.98] transition-all"
+          >
+            На главную
+          </button>
+        </div>
+      </section>
+    )
   }
 
   return (

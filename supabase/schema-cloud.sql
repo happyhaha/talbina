@@ -38,6 +38,7 @@ CREATE TABLE books (
   title TEXT NOT NULL,
   author TEXT,
   total_pages INTEGER,
+  initial_page INTEGER NOT NULL DEFAULT 0,
   cover_url TEXT,
   status TEXT NOT NULL CHECK (status IN ('reading', 'finished')),
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),

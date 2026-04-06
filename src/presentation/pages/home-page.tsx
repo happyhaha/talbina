@@ -27,7 +27,7 @@ export function HomePage() {
   const { activeActivities: activities, loading: activitiesLoading, error: activitiesError } = useActivities()
   const { activeSession, elapsedMs, isRunning, start, stop } = useTimer()
   const { getByDateRange } = useSessions()
-  const { books, activeBooks, createBook } = useBooks()
+  const { books, activeBooks, createBook, finishBook } = useBooks()
   const { sessionRepo } = useRepositories()
   const [todayBreakdown, setTodayBreakdown] = useState<ActivityTimeBreakdown[]>([])
   const [showReadingStart, setShowReadingStart] = useState(false)
@@ -85,12 +85,17 @@ export function HomePage() {
 
   function handleConfirmStart() {
     if (!selectedActivityId) return
-    start(selectedActivityId)
-    // НЕ сбрасываем showConfirm — условие рендера (showConfirm || isRunning) удержит таймер на экране
+    if (pendingReadingStart) {
+      start(selectedActivityId, pendingReadingStart)
+      setPendingReadingStart(null)
+    } else {
+      start(selectedActivityId)
+    }
   }
 
   const [lastSessionId, setLastSessionId] = useState<string | null>(null)
   const [lastStartPage, setLastStartPage] = useState(0)
+  const [pendingReadingStart, setPendingReadingStart] = useState<{ bookId: string; startPage: number } | null>(null)
 
   function handleStop() {
     const sessionId = activeSession?.id ?? null
@@ -144,10 +149,10 @@ export function HomePage() {
           books={activeBooks}
           readingDetails={allReadingDetails}
           onStart={(bookId, startPage) => {
-            start(selectedActivityId!, { bookId, startPage })
-            setShowReadingStart(false)
-            setShowConfirm(true) // удерживает таймер-экран пока isRunning не станет true
+            setPendingReadingStart({ bookId, startPage })
             setCurrentBookId(bookId)
+            setShowReadingStart(false)
+            setShowConfirm(true)
           }}
           onCreateBook={createBook}
           onCancel={() => setShowReadingStart(false)}
@@ -164,6 +169,7 @@ export function HomePage() {
           bookTitle={currentBookTitle}
           sessionMs={lastSessionMs}
           lastPage={lastStartPage}
+          totalPages={currentBookId ? (books.find((b) => b.id === currentBookId)?.totalPages ?? null) : null}
           onStop={async (endPage, comment) => {
             if (lastSessionId && currentBookId) {
               await sessionRepo.saveReadingDetails({
@@ -174,9 +180,20 @@ export function HomePage() {
                 comment,
               })
             }
+          }}
+          onFinishBook={async () => {
+            if (currentBookId) {
+              await finishBook(currentBookId)
+            }
+          }}
+          onDismiss={() => {
             setShowReadingStop(false)
             setCurrentBookId(null)
             setLastSessionId(null)
+            if (selectedActivityId) {
+              navigate(`/stats/${selectedActivityId}`)
+              setSelectedActivityId(null)
+            }
           }}
         />
       </main>

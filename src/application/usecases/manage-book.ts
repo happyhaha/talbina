@@ -7,6 +7,7 @@ interface CreateBookInput {
   title: string
   author?: string
   totalPages?: number
+  initialPage?: number
 }
 
 export async function createBookUseCase(

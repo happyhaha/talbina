@@ -6,7 +6,7 @@ interface ReadingStartFormProps {
   books: BookData[]
   readingDetails: ReadingDetailsData[]
   onStart: (bookId: string, startPage: number) => void
-  onCreateBook: (title: string, author?: string, totalPages?: number) => Promise<void>
+  onCreateBook: (title: string, author?: string, totalPages?: number, initialPage?: number) => Promise<string | undefined>
   onCancel: () => void
 }
 
@@ -21,9 +21,11 @@ export function ReadingStartForm({ books, readingDetails, onStart, onCreateBook,
   }, [books])
 
   function getLastPage(bookId: string): number {
+    const book = books.find((b) => b.id === bookId)
+    const initial = book?.initialPage ?? 0
     const bookDetails = readingDetails.filter((d) => d.bookId === bookId)
-    if (bookDetails.length === 0) return 0
-    return Math.max(...bookDetails.map((d) => d.endPage ?? d.startPage))
+    if (bookDetails.length === 0) return initial
+    return Math.max(initial, ...bookDetails.map((d) => d.endPage ?? d.startPage))
   }
 
   function handleStartReading() {
@@ -32,11 +34,8 @@ export function ReadingStartForm({ books, readingDetails, onStart, onCreateBook,
   }
 
   async function handleQuizComplete(title: string, author: string, totalPages: number, currentPage: number) {
-    await onCreateBook(title, author, totalPages)
+    await onCreateBook(title, author, totalPages, currentPage > 0 ? currentPage : undefined)
     setShowQuiz(false)
-    if (currentPage > 0) {
-      sessionStorage.setItem('book-start-page', String(currentPage))
-    }
   }
 
   if (showQuiz) {
@@ -48,15 +47,8 @@ export function ReadingStartForm({ books, readingDetails, onStart, onCreateBook,
     )
   }
 
-  // Override startPage from quiz if set
   function handleStart() {
-    const storedPage = sessionStorage.getItem('book-start-page')
-    if (storedPage) {
-      sessionStorage.removeItem('book-start-page')
-      onStart(selectedBookId, Number(storedPage))
-    } else {
-      handleStartReading()
-    }
+    handleStartReading()
   }
 
   return (

@@ -151,9 +151,11 @@ export function ActivityDetailPage() {
 
   // Current page for a book = max endPage across ALL sessions (not just period)
   function getCurrentPage(bookId: string): number {
+    const book = books.find((b) => b.id === bookId)
+    const initial = book?.initialPage ?? 0
     const details = allReadingDetails.filter((d) => d.bookId === bookId)
-    if (details.length === 0) return 0
-    return Math.max(...details.map((d) => d.endPage ?? d.startPage))
+    if (details.length === 0) return initial
+    return Math.max(initial, ...details.map((d) => d.endPage ?? d.startPage))
   }
 
   return (

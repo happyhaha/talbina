@@ -5,6 +5,7 @@ interface CreateBookInput {
   title: string
   author?: string
   totalPages?: number
+  initialPage?: number
 }
 
 export function createBook(input: CreateBookInput): BookData {
@@ -12,16 +13,20 @@ export function createBook(input: CreateBookInput): BookData {
     throw new Error('Название книги не может быть пустым')
   }
 
+  const initialPage = input.initialPage ?? 0
+  const isAlreadyFinished = input.totalPages != null && initialPage >= input.totalPages
+
   return {
     id: crypto.randomUUID(),
     userId: input.userId,
     title: input.title.trim(),
     author: input.author?.trim() ?? null,
     totalPages: input.totalPages ?? null,
+    initialPage,
     coverUrl: null,
-    status: 'reading',
+    status: isAlreadyFinished ? 'finished' : 'reading',
     createdAt: new Date(),
-    finishedAt: null,
+    finishedAt: isAlreadyFinished ? new Date() : null,
   }
 }
 

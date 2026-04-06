@@ -43,6 +43,7 @@ export interface BookData {
   title: string
   author: string | null
   totalPages: number | null
+  initialPage: number
   coverUrl: string | null
   status: BookStatus
   createdAt: Date
