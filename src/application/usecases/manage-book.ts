@@ -57,12 +57,12 @@ export async function createFinishedBookUseCase(
 interface UpdateBookInput {
   title?: string
   author?: string
-  totalPages?: number
-  coverUrl?: string
-  rating?: number
+  totalPages?: number | null
+  coverUrl?: string | null
+  rating?: number | null
   readMonth?: number
   readYear?: number
-  note?: string
+  note?: string | null
 }
 
 export async function updateBookUseCase(

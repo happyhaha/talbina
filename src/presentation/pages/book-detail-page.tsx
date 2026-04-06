@@ -65,7 +65,7 @@ export function BookDetailPage() {
   const { bookId } = useParams<{ bookId: string }>()
   const navigate = useNavigate()
   const { user } = useAuth()
-  const { books, updateBookFields, finishBook, deleteBook, refresh } = useBooks()
+  const { books, updateBookFields, deleteBook } = useBooks()
   const { sessionRepo } = useRepositories()
   const { startReading, isRunning } = useReadingTimer()
 

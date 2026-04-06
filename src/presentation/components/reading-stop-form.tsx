@@ -51,8 +51,6 @@ function ConfettiPiece({ index }: { index: number }) {
   )
 }
 
-const MONTH_NAMES = ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь']
-
 export function ReadingStopForm({ bookTitle, sessionMs, lastPage, totalPages, onStop, onFinishBook, onRateBook, onDismiss }: ReadingStopFormProps) {
   const [endPage, setEndPage] = useState('')
   const [comment, setComment] = useState('')
