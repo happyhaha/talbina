@@ -23,12 +23,12 @@ interface CreateFinishedBookInput {
 interface UpdateBookInput {
   title?: string
   author?: string
-  totalPages?: number
-  coverUrl?: string
-  rating?: number
+  totalPages?: number | null
+  coverUrl?: string | null
+  rating?: number | null
   readMonth?: number
   readYear?: number
-  note?: string
+  note?: string | null
 }
 
 export function createBook(input: CreateBookInput): BookData {
