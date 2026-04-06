@@ -63,6 +63,11 @@ export class SupabaseSessionRepository implements SessionRepository {
     return { sessionId: data.session_id, bookId: data.book_id, startPage: data.start_page, endPage: data.end_page, comment: data.comment }
   }
 
+  async delete(sessionId: SessionId): Promise<void> {
+    const { error } = await supabase.from('activity_sessions').delete().eq('id', sessionId)
+    if (error) throw error
+  }
+
   async getReadingDetailsByDateRange(userId: UserId, from: string, to: string): Promise<ReadingDetailsData[]> {
     const sessions = await this.getByDateRange(userId, from, to)
     const sessionIds = sessions.map((s) => s.id)

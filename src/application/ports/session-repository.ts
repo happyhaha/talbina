@@ -9,4 +9,5 @@ export interface SessionRepository {
   saveReadingDetails(details: ReadingDetailsData): Promise<void>
   getReadingDetails(sessionId: SessionId): Promise<ReadingDetailsData | null>
   getReadingDetailsByDateRange(userId: UserId, from: string, to: string): Promise<ReadingDetailsData[]>
+  delete(sessionId: SessionId): Promise<void>
 }

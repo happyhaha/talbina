@@ -11,6 +11,7 @@ import { StatsPage } from '@/presentation/pages/stats-page'
 import { ActivityDetailPage } from '@/presentation/pages/activity-detail-page'
 import { ProfilePage } from '@/presentation/pages/profile-page'
 import { LibraryPage } from '@/presentation/pages/library-page'
+import { BookDetailPage } from '@/presentation/pages/book-detail-page'
 import { ProgressPage } from '@/presentation/pages/progress-page'
 import { BottomNav } from '@/presentation/components/bottom-nav'
 import { TopAppBar } from '@/presentation/components/top-app-bar'
@@ -63,6 +64,7 @@ export function AppRouter() {
         <Route path="/stats" element={<ProtectedRoute><StatsPage /></ProtectedRoute>} />
         <Route path="/stats/:activityId" element={<ProtectedRoute><ActivityDetailPage /></ProtectedRoute>} />
         <Route path="/library" element={<ProtectedRoute><LibraryPage /></ProtectedRoute>} />
+        <Route path="/book/:bookId" element={<ProtectedRoute><BookDetailPage /></ProtectedRoute>} />
         <Route path="/progress" element={<ProtectedRoute><ProgressPage /></ProtectedRoute>} />
         <Route path="/profile" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
         <Route path="*" element={<Navigate to="/" replace />} />
