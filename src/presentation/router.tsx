@@ -6,6 +6,7 @@ import { RegisterPage } from '@/presentation/pages/register-page'
 import { WelcomePage } from '@/presentation/pages/welcome-page'
 import { HomePage } from '@/presentation/pages/home-page'
 import { OnboardingPage } from '@/presentation/pages/onboarding-page'
+import { OnboardingFlowPage } from '@/presentation/pages/onboarding-flow-page'
 import { StatsPage } from '@/presentation/pages/stats-page'
 import { ActivityDetailPage } from '@/presentation/pages/activity-detail-page'
 import { ProfilePage } from '@/presentation/pages/profile-page'
@@ -58,6 +59,7 @@ export function AppRouter() {
         <Route path="/welcome" element={<WelcomeRoute><WelcomePage /></WelcomeRoute>} />
         <Route path="/" element={<ProtectedRoute><HomePage /></ProtectedRoute>} />
         <Route path="/onboarding" element={<ProtectedRoute><OnboardingPage /></ProtectedRoute>} />
+        <Route path="/onboarding-flow" element={<ProtectedRoute><OnboardingFlowPage /></ProtectedRoute>} />
         <Route path="/stats" element={<ProtectedRoute><StatsPage /></ProtectedRoute>} />
         <Route path="/stats/:activityId" element={<ProtectedRoute><ActivityDetailPage /></ProtectedRoute>} />
         <Route path="/library" element={<ProtectedRoute><LibraryPage /></ProtectedRoute>} />
