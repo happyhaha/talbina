@@ -7,6 +7,26 @@ interface BookQuizProps {
 
 type Step = 'title' | 'author' | 'pages' | 'started' | 'current-page'
 
+const STEPS: Step[] = ['title', 'author', 'pages', 'started', 'current-page']
+
+function StepIndicator({ current }: { current: Step }) {
+  const total = 5
+  const idx = STEPS.indexOf(current) + 1
+  return (
+    <div className="flex items-center gap-2 justify-center">
+      {Array.from({ length: total }, (_, i) => (
+        <div
+          key={i}
+          className="h-1.5 w-8 rounded-full transition-all"
+          style={{
+            backgroundColor: i < idx ? 'var(--color-primary)' : '#d1d5db',
+          }}
+        />
+      ))}
+    </div>
+  )
+}
+
 export function BookQuiz({ onComplete, onCancel }: BookQuizProps) {
   const [step, setStep] = useState<Step>('title')
   const [title, setTitle] = useState('')
@@ -28,6 +48,9 @@ export function BookQuiz({ onComplete, onCancel }: BookQuizProps) {
 
   return (
     <div className="flex flex-col items-center justify-center min-h-[60vh] px-4">
+      <div className="w-full max-w-md mb-8">
+        <StepIndicator current={step} />
+      </div>
       {/* Step: Title */}
       {step === 'title' && (
         <div className="w-full max-w-md space-y-8 text-center">
@@ -160,7 +183,7 @@ export function BookQuiz({ onComplete, onCancel }: BookQuizProps) {
             placeholder="0"
             type="number"
             min={0}
-            max={Number(totalPages)}
+            max={Number(totalPages) - 1}
             value={currentPage}
             onChange={(e) => setCurrentPage(e.target.value)}
             autoFocus
@@ -171,7 +194,7 @@ export function BookQuiz({ onComplete, onCancel }: BookQuizProps) {
             </button>
             <button
               onClick={handleCurrentPageSubmit}
-              disabled={!currentPage}
+              disabled={!currentPage || Number(currentPage) >= Number(totalPages)}
               className="flex-[2] h-14 bg-gradient-to-r from-primary to-primary-container text-on-primary font-bold rounded-xl shadow-lg active:scale-95 transition-transform disabled:opacity-40"
             >
               Готово

@@ -12,6 +12,8 @@ import { BookDetailPage } from '@/presentation/pages/book-detail-page'
 import { ProgressPage } from '@/presentation/pages/progress-page'
 import { BottomNav } from '@/presentation/components/bottom-nav'
 import { TopAppBar } from '@/presentation/components/top-app-bar'
+import { ReadingTimerProvider } from '@/presentation/providers/reading-timer-provider'
+import { MiniPlayer } from '@/presentation/components/mini-player'
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { user, loading: authLoading } = useAuth()
@@ -22,11 +24,12 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
   if (welcomeSeen === false) return <Navigate to="/welcome" replace />
 
   return (
-    <>
+    <ReadingTimerProvider>
       <TopAppBar />
       {children}
+      <MiniPlayer />
       <BottomNav />
-    </>
+    </ReadingTimerProvider>
   )
 }
 

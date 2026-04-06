@@ -54,36 +54,8 @@ export interface BookData {
   note: string | null
 }
 
-export interface DailyTrend {
-  date: string
-  totalMs: number
-}
-
-export interface ActivityTimeBreakdown {
-  activityId: ActivityId
-  activityName: string
-  activityIcon: string
-  totalMs: number
-  sessionCount: number
-}
-
 export interface StreakResult {
   activityId: ActivityId | null
   currentStreak: number
   longestStreak: number
-}
-
-export interface PeriodComparison {
-  currentPeriodMs: number
-  previousPeriodMs: number
-  differenceMs: number
-  percentChange: number
-}
-
-export interface ReadingStats {
-  totalTimeMs: number
-  totalPages: number
-  booksFinished: number
-  booksInProgress: number
-  avgPagesPerSession: number
 }

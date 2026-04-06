@@ -1,5 +1,6 @@
 import { useAuth } from '@/presentation/hooks/use-auth'
 import { useTheme } from '@/presentation/hooks/use-theme'
+import { PageHintBanner } from '@/presentation/components/page-hint-banner'
 
 export function ProfilePage() {
   const { user, signOut } = useAuth()
@@ -11,6 +12,13 @@ export function ProfilePage() {
       <div>
         <h2 className="text-2xl font-bold font-headline text-on-surface">Настройки</h2>
       </div>
+
+      <PageHintBanner
+        hintId="profile"
+        icon="⚙️"
+        title="Настройки"
+        text="Переключите тему оформления или выйдите из аккаунта."
+      />
 
       {/* User info */}
       <section className="bg-surface-container-lowest rounded-xl p-5 border border-outline-variant/15">

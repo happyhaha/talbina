@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
-import { createBookUseCase, finishBookUseCase, createFinishedBookUseCase, updateBookUseCase } from '@/application/usecases/manage-book'
+import { createBookUseCase, finishBookUseCase, createFinishedBookUseCase, updateBookUseCase, deleteBookUseCase } from '@/application/usecases/manage-book'
 import { BookRepository } from '@/application/ports/book-repository'
 import { BookData } from '@/domain/types'
 
@@ -10,6 +10,7 @@ function mockBookRepo(): BookRepository {
     getById: vi.fn().mockResolvedValue(null),
     save: vi.fn().mockResolvedValue(undefined),
     update: vi.fn().mockResolvedValue(undefined),
+    delete: vi.fn().mockResolvedValue(undefined),
     updateCoverUrl: vi.fn().mockResolvedValue(undefined),
   }
 }
@@ -69,5 +70,37 @@ describe('updateBookUseCase', () => {
     expect(updated.author).toBe('Оруэлл')
     expect(updated.rating).toBe(8)
     expect(vi.mocked(repo.save)).toHaveBeenCalledOnce()
+  })
+
+  it('throws when book not found', async () => {
+    const repo = mockBookRepo()
+    await expect(updateBookUseCase(repo, 'nonexistent', { author: 'Тест' })).rejects.toThrow('Книга не найдена')
+  })
+})
+
+describe('finishBookUseCase edge cases', () => {
+  it('throws when book not found', async () => {
+    const repo = mockBookRepo()
+    await expect(finishBookUseCase(repo, 'nonexistent')).rejects.toThrow('Книга не найдена')
+  })
+
+  it('throws when book already finished', async () => {
+    const finished: BookData = {
+      id: 'book-1', userId: 'user-1', title: 'Тест', author: null,
+      totalPages: null, initialPage: 0, coverUrl: null, status: 'finished',
+      rating: null, readMonth: null, readYear: null, note: null,
+      createdAt: new Date(), finishedAt: new Date(),
+    }
+    const repo = mockBookRepo()
+    vi.mocked(repo.getById).mockResolvedValue(finished)
+    await expect(finishBookUseCase(repo, 'book-1')).rejects.toThrow('уже прочитана')
+  })
+})
+
+describe('deleteBookUseCase', () => {
+  it('deletes a book', async () => {
+    const repo = mockBookRepo()
+    await deleteBookUseCase(repo, 'book-1')
+    expect(vi.mocked(repo.delete)).toHaveBeenCalledWith('book-1')
   })
 })

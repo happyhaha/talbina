@@ -5,6 +5,7 @@ import { useBooks } from '@/presentation/hooks/use-books'
 import { calculateTotalTime } from '@/domain/services/total-time-calculator'
 import { calculateStreak } from '@/domain/services/streak-calculator'
 import { SessionData, ReadingDetailsData } from '@/domain/types'
+import { PageHintBanner } from '@/presentation/components/page-hint-banner'
 
 function formatDuration(ms: number): string {
   const minutes = Math.round(ms / 60000)
@@ -88,7 +89,8 @@ export function ProgressPage() {
     sessionRepo.getReadingDetailsByDateRange(user.id, monthFrom, monthTo).then(setMonthDetails)
   }, [user, sessionRepo])
 
-  const today = new Date().toISOString().slice(0, 10)
+  const now = new Date()
+  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
 
   const weekMs = calculateTotalTime(weekSessions)
   const monthMs = calculateTotalTime(monthSessions)
@@ -105,9 +107,29 @@ export function ProgressPage() {
     return d >= monthFrom && d <= monthTo
   }).length
 
-  // calendar heatmap
+  // calendar heatmap with intensity
   const last30Days = getLast30Days()
-  const activeDates = new Set(calendarSessions.map((s) => s.date))
+  const msPerDay = new Map<string, number>()
+  for (const s of calendarSessions) {
+    msPerDay.set(s.date, (msPerDay.get(s.date) ?? 0) + (s.durationMs ?? 0))
+  }
+
+  // intensity levels: 0 = none, 1 = <15min, 2 = <45min, 3 = <90min, 4 = 90min+
+  function getIntensity(ms: number): number {
+    if (ms === 0) return 0
+    if (ms < 15 * 60000) return 1
+    if (ms < 45 * 60000) return 2
+    if (ms < 90 * 60000) return 3
+    return 4
+  }
+
+  const intensityStyles: { bg: string; text: string }[] = [
+    { bg: 'var(--color-surface-container-low)', text: 'var(--color-on-surface-variant)' },
+    { bg: 'color-mix(in srgb, var(--color-primary) 15%, transparent)', text: 'var(--color-primary)' },
+    { bg: 'color-mix(in srgb, var(--color-primary) 30%, transparent)', text: 'var(--color-primary)' },
+    { bg: 'color-mix(in srgb, var(--color-primary) 55%, transparent)', text: 'var(--color-primary)' },
+    { bg: 'color-mix(in srgb, var(--color-primary) 80%, transparent)', text: '#fff' },
+  ]
 
   // pad to start on Monday
   const firstDayOfWeek = (new Date(last30Days[0]).getDay() + 6) % 7 // 0=Mon
@@ -119,6 +141,13 @@ export function ProgressPage() {
   return (
     <main className="pt-20 px-4 max-w-md mx-auto pb-24 space-y-6">
       <h2 className="text-2xl font-bold font-headline text-on-surface">Прогресс</h2>
+
+      <PageHintBanner
+        hintId="progress"
+        icon="📈"
+        title="Ваш прогресс"
+        text="Сколько читаете за неделю и месяц, количество дней подряд. Календарь показывает в какие дни вы читали."
+      />
 
       {/* Summary cards */}
       <section className="grid grid-cols-2 gap-3">
@@ -178,26 +207,34 @@ export function ProgressPage() {
               return <div key={`pad-${i}`} />
             }
             const isToday = day === today
-            const hasActivity = activeDates.has(day)
+            const ms = msPerDay.get(day) ?? 0
+            const level = getIntensity(ms)
             const dayNum = parseInt(day.slice(8), 10)
+            const s = intensityStyles[level]
 
             return (
               <div
                 key={day}
-                className={[
-                  'aspect-square rounded-lg flex items-center justify-center text-[11px] font-medium',
-                  hasActivity
-                    ? 'bg-primary/20 text-primary'
-                    : 'bg-surface-container-low text-on-surface-variant/50',
-                  isToday
-                    ? 'ring-2 ring-primary ring-offset-1 ring-offset-surface'
-                    : '',
-                ].join(' ')}
+                className={`aspect-square rounded-lg flex items-center justify-center text-[11px] font-medium ${isToday ? 'ring-2 ring-primary ring-offset-1 ring-offset-surface' : ''}`}
+                style={{ backgroundColor: s.bg, color: s.text, opacity: level === 0 ? 0.5 : 1 }}
               >
                 {dayNum}
               </div>
             )
           })}
+        </div>
+
+        {/* Legend */}
+        <div className="flex items-center justify-end gap-1.5 mt-2">
+          <span className="text-[9px] text-on-surface-variant">Меньше</span>
+          {intensityStyles.map((s, i) => (
+            <div
+              key={i}
+              className="w-3 h-3 rounded"
+              style={{ backgroundColor: s.bg, opacity: i === 0 ? 0.5 : 1 }}
+            />
+          ))}
+          <span className="text-[9px] text-on-surface-variant">Больше</span>
         </div>
       </section>
     </main>

@@ -7,6 +7,7 @@ import {
   finishBookUseCase,
   createFinishedBookUseCase,
   updateBookUseCase,
+  deleteBookUseCase,
 } from '@/application/usecases/manage-book'
 
 export function useBooks() {
@@ -36,6 +37,11 @@ export function useBooks() {
     await refresh()
   }, [bookRepo, refresh])
 
+  const deleteBook = useCallback(async (bookId: string) => {
+    await deleteBookUseCase(bookRepo, bookId)
+    await refresh()
+  }, [bookRepo, refresh])
+
   const createFinishedBook = useCallback(async (input: {
     title: string; author?: string; rating?: number;
     readMonth: number; readYear: number; note?: string; coverUrl?: string;
@@ -55,8 +61,8 @@ export function useBooks() {
     await refresh()
   }, [bookRepo, refresh])
 
-  const activeBooks = books.filter((b) => b.status === 'reading')
-  const finishedBooks = books.filter((b) => b.status === 'finished')
+  const activeBooks = books.filter((b) => b.status === 'reading').sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
+  const finishedBooks = books.filter((b) => b.status === 'finished').sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
 
-  return { books, activeBooks, finishedBooks, loading, createBook, createFinishedBook, updateBookFields, finishBook, refresh }
+  return { books, activeBooks, finishedBooks, loading, createBook, createFinishedBook, updateBookFields, finishBook, deleteBook, refresh }
 }

@@ -51,5 +51,6 @@ export function isExpired(session: SessionData): boolean {
   if (session.stoppedAt !== null) {
     return false
   }
-  return getElapsedMs(session) > AUTO_LIMIT_MS
+  const elapsed = new Date().getTime() - session.startedAt.getTime()
+  return elapsed >= AUTO_LIMIT_MS
 }

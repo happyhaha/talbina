@@ -27,6 +27,15 @@ export function useActivities() {
 
   useEffect(() => { refresh() }, [refresh])
 
+  // Автоматически создаём активность "Чтение" если её нет
+  useEffect(() => {
+    if (loading || !user) return
+    const hasReading = activities.some((a) => a.type === 'reading')
+    if (!hasReading) {
+      addSystemActivityUseCase(activityRepo, user.id, 'Чтение').then(refresh).catch(() => {})
+    }
+  }, [loading, user, activities, activityRepo, refresh])
+
   const createActivity = useCallback(async (name: string, icon: string) => {
     if (!user) return
     await createActivityUseCase(activityRepo, { userId: user.id, name, icon })

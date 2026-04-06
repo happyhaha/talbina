@@ -72,6 +72,7 @@ CREATE POLICY reading_details_own ON reading_details FOR ALL
 CREATE TABLE user_settings (
   user_id UUID PRIMARY KEY REFERENCES auth.users(id),
   welcome_seen BOOLEAN NOT NULL DEFAULT false,
+  dismissed_hints TEXT[] NOT NULL DEFAULT '{}',
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 

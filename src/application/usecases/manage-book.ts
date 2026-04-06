@@ -79,3 +79,10 @@ export async function updateBookUseCase(
   await bookRepo.save(updated)
   return updated
 }
+
+export async function deleteBookUseCase(
+  bookRepo: BookRepository,
+  bookId: BookId
+): Promise<void> {
+  await bookRepo.delete(bookId)
+}

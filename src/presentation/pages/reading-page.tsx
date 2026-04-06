@@ -3,8 +3,10 @@ import { useNavigate } from 'react-router-dom'
 import { useBooks } from '@/presentation/hooks/use-books'
 import { useAuth } from '@/presentation/hooks/use-auth'
 import { useRepositories } from '@/presentation/providers/app-provider'
+import { useReadingTimer } from '@/presentation/providers/reading-timer-provider'
 import { BookQuiz } from '@/presentation/components/book-quiz'
 import { ReadingDetailsData } from '@/domain/types'
+import { PageHintBanner } from '@/presentation/components/page-hint-banner'
 
 function getLastPage(
   bookId: string,
@@ -23,6 +25,7 @@ export function ReadingPage() {
   const { user } = useAuth()
   const { activeBooks, loading, createBook } = useBooks()
   const { sessionRepo } = useRepositories()
+  const { startReading, isRunning } = useReadingTimer()
   const [allReadingDetails, setAllReadingDetails] = useState<ReadingDetailsData[]>([])
   const [showQuiz, setShowQuiz] = useState(false)
 
@@ -30,6 +33,11 @@ export function ReadingPage() {
     if (!user) return
     sessionRepo.getReadingDetailsByDateRange(user.id, '2000-01-01', '2099-12-31').then(setAllReadingDetails)
   }, [user, sessionRepo, activeBooks])
+
+  function handlePlay(bookId: string) {
+    const startPage = getLastPage(bookId, activeBooks, allReadingDetails)
+    startReading(bookId, startPage)
+  }
 
   async function handleQuizComplete(title: string, author: string, totalPages: number, currentPage: number) {
     await createBook(title, author, totalPages, currentPage)
@@ -63,6 +71,13 @@ export function ReadingPage() {
         <h2 className="font-headline text-2xl font-bold text-on-surface leading-tight">Читаю</h2>
       </section>
 
+      <PageHintBanner
+        hintId="reading"
+        icon="📖"
+        title="Ваши текущие книги"
+        text="Здесь книги которые вы читаете прямо сейчас. Нажмите на книгу чтобы увидеть прогресс и историю, или на ▶ чтобы начать сессию чтения."
+      />
+
       {activeBooks.length === 0 ? (
         <section className="flex flex-col items-center justify-center py-16 text-center">
           <span className="material-symbols-outlined text-on-surface-variant/30 text-6xl mb-4">auto_stories</span>
@@ -83,10 +98,10 @@ export function ReadingPage() {
               const progress = total > 0 ? Math.min(lastPage / total, 1) : 0
 
               return (
-                <button
+                <div
                   key={book.id}
                   onClick={() => navigate(`/book/${book.id}`)}
-                  className="w-full flex items-center gap-3 p-3.5 bg-surface-container-lowest rounded-xl border border-outline-variant/15 hover:bg-surface-container-low active:scale-[0.98] transition-all text-left"
+                  className="w-full flex items-center gap-3 p-3.5 bg-surface-container-lowest rounded-xl border border-outline-variant/15 hover:bg-surface-container-low active:scale-[0.98] transition-all text-left cursor-pointer"
                 >
                   {book.coverUrl ? (
                     <img
@@ -118,8 +133,15 @@ export function ReadingPage() {
                     )}
                   </div>
 
-                  <span className="material-symbols-outlined text-on-surface-variant/30 text-lg shrink-0">chevron_right</span>
-                </button>
+                  {!isRunning && (
+                    <button
+                      onClick={(e) => { e.stopPropagation(); handlePlay(book.id) }}
+                      className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center shrink-0 active:scale-90 transition-all hover:bg-primary/20"
+                    >
+                      <span className="material-symbols-outlined text-primary text-xl" style={{ fontVariationSettings: "'FILL' 1" }}>play_arrow</span>
+                    </button>
+                  )}
+                </div>
               )
             })}
           </section>

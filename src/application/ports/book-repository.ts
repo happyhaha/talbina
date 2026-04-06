@@ -6,5 +6,6 @@ export interface BookRepository {
   getById(id: BookId): Promise<BookData | null>
   save(book: BookData): Promise<void>
   update(book: BookData): Promise<void>
+  delete(bookId: BookId): Promise<void>
   updateCoverUrl(bookId: BookId, coverUrl: string): Promise<void>
 }

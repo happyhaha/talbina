@@ -59,6 +59,14 @@ export class SupabaseBookRepository implements BookRepository {
     if (error) throw error
   }
 
+  async delete(bookId: BookId): Promise<void> {
+    // Удалить связанные reading_details (FK без CASCADE)
+    await supabase.from('reading_details').delete().eq('book_id', bookId)
+    // Удалить книгу
+    const { error } = await supabase.from('books').delete().eq('id', bookId)
+    if (error) throw error
+  }
+
   async updateCoverUrl(bookId: string, coverUrl: string): Promise<void> {
     const { error } = await supabase.from('books').update({ cover_url: coverUrl }).eq('id', bookId)
     if (error) throw error

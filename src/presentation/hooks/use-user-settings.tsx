@@ -4,8 +4,11 @@ import { supabase } from '@/infrastructure/supabase/client'
 
 interface UserSettingsContextValue {
   welcomeSeen: boolean | null
+  dismissedHints: string[]
   loading: boolean
   markWelcomeSeen: () => Promise<void>
+  dismissHint: (hintId: string) => Promise<void>
+  isHintDismissed: (hintId: string) => boolean
 }
 
 const UserSettingsContext = createContext<UserSettingsContextValue | null>(null)
@@ -13,6 +16,7 @@ const UserSettingsContext = createContext<UserSettingsContextValue | null>(null)
 export function UserSettingsProvider({ children }: { children: React.ReactNode }) {
   const { user } = useAuth()
   const [welcomeSeen, setWelcomeSeen] = useState<boolean | null>(null)
+  const [dismissedHints, setDismissedHints] = useState<string[]>([])
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
@@ -20,11 +24,12 @@ export function UserSettingsProvider({ children }: { children: React.ReactNode }
 
     supabase
       .from('user_settings')
-      .select('welcome_seen')
+      .select('welcome_seen, dismissed_hints')
       .eq('user_id', user.id)
       .maybeSingle()
       .then(({ data }) => {
         setWelcomeSeen(data?.welcome_seen ?? false)
+        setDismissedHints(data?.dismissed_hints ?? [])
         setLoading(false)
       })
   }, [user])
@@ -35,8 +40,23 @@ export function UserSettingsProvider({ children }: { children: React.ReactNode }
     setWelcomeSeen(true)
   }, [user])
 
+  const dismissHint = useCallback(async (hintId: string) => {
+    if (!user) return
+    const updated = [...dismissedHints, hintId]
+    setDismissedHints(updated)
+    await supabase.from('user_settings').upsert({
+      user_id: user.id,
+      welcome_seen: welcomeSeen ?? true,
+      dismissed_hints: updated,
+    })
+  }, [user, dismissedHints, welcomeSeen])
+
+  const isHintDismissed = useCallback((hintId: string) => {
+    return dismissedHints.includes(hintId)
+  }, [dismissedHints])
+
   return (
-    <UserSettingsContext.Provider value={{ welcomeSeen, loading, markWelcomeSeen }}>
+    <UserSettingsContext.Provider value={{ welcomeSeen, dismissedHints, loading, markWelcomeSeen, dismissHint, isHintDismissed }}>
       {children}
     </UserSettingsContext.Provider>
   )

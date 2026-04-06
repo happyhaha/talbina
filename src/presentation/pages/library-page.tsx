@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useBooks } from '@/presentation/hooks/use-books'
 import { BookData } from '@/domain/types'
+import { shareMonthImage } from '@/presentation/utils/share-month-image'
+import { PageHintBanner } from '@/presentation/components/page-hint-banner'
 
 const MONTH_NAMES = [
   'Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь',
@@ -176,6 +178,13 @@ export function LibraryPage() {
         </button>
       </section>
 
+      <PageHintBanner
+        hintId="library"
+        icon="📚"
+        title="Полка прочитанного"
+        text="Книги сгруппированы по месяцам. Нажмите на книгу чтобы добавить оценку, заметку или обложку. Иконка «поделиться» рядом с месяцем создаст картинку для друзей."
+      />
+
       {/* Add form */}
       {showAddForm && (
         <section className="mb-6">
@@ -197,9 +206,17 @@ export function LibraryPage() {
       <div className="space-y-6">
         {grouped.map((group) => (
           <section key={group.key}>
-            <p className="text-[11px] font-bold text-on-surface-variant uppercase tracking-widest mb-2 px-1">
-              {group.label}
-            </p>
+            <div className="flex items-center justify-between mb-2 px-1">
+              <p className="text-[11px] font-bold text-on-surface-variant uppercase tracking-widest">
+                {group.label}
+              </p>
+              <button
+                onClick={() => shareMonthImage(group.books, group.month, group.year)}
+                className="flex items-center gap-1 text-primary text-xs font-medium active:scale-95 transition-all"
+              >
+                <span className="material-symbols-outlined text-sm">share</span>
+              </button>
+            </div>
             <div className="space-y-2">
               {group.books.map((book) => (
                 <BookCard key={book.id} book={book} />

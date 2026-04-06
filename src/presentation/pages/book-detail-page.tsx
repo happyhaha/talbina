@@ -3,12 +3,9 @@ import { useParams, useNavigate } from 'react-router-dom'
 import { useBooks } from '@/presentation/hooks/use-books'
 import { useAuth } from '@/presentation/hooks/use-auth'
 import { useRepositories } from '@/presentation/providers/app-provider'
-import { useTimer } from '@/presentation/hooks/use-timer'
-import { useActivities } from '@/presentation/hooks/use-activities'
-import { TimerDisplay } from '@/presentation/components/timer-display'
-import { ReadingStopForm } from '@/presentation/components/reading-stop-form'
+import { useReadingTimer } from '@/presentation/providers/reading-timer-provider'
 import { SessionData, ReadingDetailsData } from '@/domain/types'
-import { ACTIVITY_COLORS } from '@/domain/constants'
+import { PageHintBanner } from '@/presentation/components/page-hint-banner'
 
 const MONTH_NAMES = [
   'Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь',
@@ -39,24 +36,44 @@ interface DiaryEntry {
   details: ReadingDetailsData
 }
 
+interface DiaryDateGroup {
+  dateKey: string
+  label: string
+  entries: DiaryEntry[]
+}
+
+function groupEntriesByDate(entries: DiaryEntry[]): DiaryDateGroup[] {
+  const map = new Map<string, DiaryEntry[]>()
+  for (const entry of entries) {
+    const d = entry.session.startedAt
+    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+    if (!map.has(key)) map.set(key, [])
+    map.get(key)!.push(entry)
+  }
+  return [...map.entries()]
+    .sort(([a], [b]) => b.localeCompare(a))
+    .map(([dateKey, entries]) => {
+      const d = entries[0].session.startedAt
+      const day = d.getDate()
+      const month = MONTH_SHORT[d.getMonth()]
+      const year = d.getFullYear()
+      return { dateKey, label: `${day} ${month} ${year}`, entries }
+    })
+}
+
 export function BookDetailPage() {
   const { bookId } = useParams<{ bookId: string }>()
   const navigate = useNavigate()
   const { user } = useAuth()
-  const { books, updateBookFields, finishBook, refresh } = useBooks()
+  const { books, updateBookFields, finishBook, deleteBook, refresh } = useBooks()
   const { sessionRepo } = useRepositories()
-  const { activeActivities } = useActivities()
-  const { activeSession, elapsedMs, isRunning, start, stop } = useTimer()
+  const { startReading, isRunning } = useReadingTimer()
 
   const book = books.find((b) => b.id === bookId)
 
   const [diaryEntries, setDiaryEntries] = useState<DiaryEntry[]>([])
   const [showEdit, setShowEdit] = useState(false)
-  const [showTimer, setShowTimer] = useState(false)
-  const [showStopForm, setShowStopForm] = useState(false)
-  const [lastSessionMs, setLastSessionMs] = useState(0)
-  const [lastSessionId, setLastSessionId] = useState<string | null>(null)
-  const [lastStartPage, setLastStartPage] = useState(0)
+  const [expandedDates, setExpandedDates] = useState<Set<string>>(new Set())
 
   // Edit form state
   const [editTitle, setEditTitle] = useState('')
@@ -66,8 +83,7 @@ export function BookDetailPage() {
   const [editYear, setEditYear] = useState('')
   const [editCoverUrl, setEditCoverUrl] = useState('')
   const [editNote, setEditNote] = useState('')
-
-  const readingActivity = activeActivities.find((a) => a.type === 'reading')
+  const [editTotalPages, setEditTotalPages] = useState('')
 
   useEffect(() => {
     if (!user || !bookId) return
@@ -102,6 +118,7 @@ export function BookDetailPage() {
     setEditYear(book.readYear != null ? String(book.readYear) : '')
     setEditCoverUrl(book.coverUrl ?? '')
     setEditNote(book.note ?? '')
+    setEditTotalPages(book.totalPages != null ? String(book.totalPages) : '')
     setShowEdit(true)
   }
 
@@ -116,32 +133,15 @@ export function BookDetailPage() {
       readYear: editYear ? Number(editYear) : undefined,
       coverUrl: editCoverUrl.trim() || null,
       note: editNote.trim() || null,
+      totalPages: editTotalPages ? Number(editTotalPages) : null,
     })
     setShowEdit(false)
   }
 
   function handleStartReading() {
-    if (!readingActivity || !bookId) return
+    if (!bookId) return
     const startPage = getLastPage()
-    setLastStartPage(startPage)
-    start(readingActivity.id, { bookId, startPage })
-    setShowTimer(true)
-  }
-
-  async function handleStop() {
-    const sessionId = activeSession?.id ?? null
-    const ms = elapsedMs
-    setLastSessionMs(ms)
-    setLastSessionId(sessionId)
-    await stop()
-
-    if (ms < 30000 && sessionId) {
-      await sessionRepo.delete(sessionId)
-      setShowTimer(false)
-      return
-    }
-    setShowTimer(false)
-    setShowStopForm(true)
+    startReading(bookId, startPage)
   }
 
   if (!book) {
@@ -168,54 +168,6 @@ export function BookDetailPage() {
     ? Math.ceil(pagesLeft / avgPagesPerSession)
     : null
 
-  if (showTimer && (showTimer || isRunning)) {
-    return (
-      <TimerDisplay
-        elapsedMs={elapsedMs}
-        activityName={book.title}
-        activityColor={readingActivity?.color ?? ACTIVITY_COLORS[0]}
-        todayMs={0}
-        isRunning={isRunning}
-        onStart={() => {}}
-        onStop={handleStop}
-        onBack={() => { setShowTimer(false) }}
-      />
-    )
-  }
-
-  if (showStopForm) {
-    return (
-      <div className="fixed inset-0 z-[100] bg-surface">
-        <main className="pt-12 px-4 max-w-md mx-auto pb-24">
-          <ReadingStopForm
-            bookTitle={book.title}
-            sessionMs={lastSessionMs}
-            lastPage={lastStartPage}
-            totalPages={book.totalPages}
-            onStop={async (endPage, comment) => {
-              if (lastSessionId && bookId) {
-                await sessionRepo.saveReadingDetails({
-                  sessionId: lastSessionId,
-                  bookId,
-                  startPage: lastStartPage,
-                  endPage,
-                  comment,
-                })
-              }
-            }}
-            onFinishBook={async () => {
-              if (bookId) await finishBook(bookId)
-            }}
-            onDismiss={async () => {
-              await refresh()
-              setShowStopForm(false)
-              setLastSessionId(null)
-            }}
-          />
-        </main>
-      </div>
-    )
-  }
 
   return (
     <main className="pt-16 px-4 max-w-md mx-auto pb-24">
@@ -227,6 +179,13 @@ export function BookDetailPage() {
         <span className="material-symbols-outlined text-xl">arrow_back</span>
         <span className="text-sm font-medium">Назад</span>
       </button>
+
+      <PageHintBanner
+        hintId="book-detail"
+        icon="📝"
+        title="Карточка книги"
+        text="Прогресс, дневник сессий и заметки — всё в одном месте. «Читать» запускает таймер. Карандаш — редактировать, корзина — удалить."
+      />
 
       {/* Book header */}
       <section className="flex gap-4 mb-6">
@@ -244,12 +203,25 @@ export function BookDetailPage() {
         <div className="flex-1 min-w-0">
           <div className="flex items-start justify-between gap-2">
             <h1 className="font-headline text-xl font-bold text-on-surface leading-snug">{book.title}</h1>
-            <button
-              onClick={openEdit}
-              className="shrink-0 w-8 h-8 rounded-lg bg-surface-container-low flex items-center justify-center text-on-surface-variant hover:bg-surface-container active:scale-95 transition-all"
-            >
-              <span className="material-symbols-outlined text-base">edit</span>
-            </button>
+            <div className="flex items-center gap-1 shrink-0">
+              <button
+                onClick={openEdit}
+                className="w-8 h-8 rounded-lg bg-surface-container-low flex items-center justify-center text-on-surface-variant hover:bg-surface-container active:scale-95 transition-all"
+              >
+                <span className="material-symbols-outlined text-base">edit</span>
+              </button>
+              <button
+                onClick={async () => {
+                  if (confirm('Удалить книгу?')) {
+                    await deleteBook(book.id)
+                    navigate(-1)
+                  }
+                }}
+                className="w-8 h-8 rounded-lg bg-surface-container-low flex items-center justify-center text-red-400 hover:bg-red-50 active:scale-95 transition-all"
+              >
+                <span className="material-symbols-outlined text-base">delete</span>
+              </button>
+            </div>
           </div>
           {book.author && (
             <p className="text-sm text-on-surface-variant mt-1">{book.author}</p>
@@ -282,7 +254,7 @@ export function BookDetailPage() {
       )}
 
       {/* Read button (reading only, not running) */}
-      {book.status === 'reading' && !isRunning && readingActivity && (
+      {book.status === 'reading' && !isRunning && (
         <section className="mb-6">
           <button
             onClick={handleStartReading}
@@ -362,39 +334,88 @@ export function BookDetailPage() {
       {diaryEntries.length > 0 && (
         <section className="mb-6">
           <h2 className="font-headline text-base font-bold text-on-surface mb-3">Дневник</h2>
-          <div className="space-y-2">
-            {diaryEntries.map((entry) => {
-              const d = entry.session.startedAt
-              const day = d.getDate()
-              const month = MONTH_SHORT[d.getMonth()]
-              const duration = entry.session.durationMs ? formatDuration(entry.session.durationMs) : null
-              const startP = entry.details.startPage
-              const endP = entry.details.endPage
+          <div className="space-y-3">
+            {groupEntriesByDate(diaryEntries).map((group) => {
+              const dayPages = group.entries.reduce((sum, e) => {
+                const s = e.details.startPage
+                const end = e.details.endPage ?? s
+                return sum + (end - s)
+              }, 0)
+              const isMultiple = group.entries.length > 1
+              const isExpanded = expandedDates.has(group.dateKey)
+
+              function toggleExpand() {
+                setExpandedDates((prev) => {
+                  const next = new Set(prev)
+                  if (next.has(group.dateKey)) next.delete(group.dateKey)
+                  else next.add(group.dateKey)
+                  return next
+                })
+              }
+
               return (
-                <div
-                  key={entry.session.id}
-                  className="bg-surface-container-lowest rounded-xl border border-outline-variant/15 px-4 py-3"
-                >
-                  <div className="flex items-center justify-between gap-3">
-                    <div className="flex items-center gap-3">
-                      <div className="text-center shrink-0">
-                        <p className="text-sm font-bold text-on-surface leading-none">{day}</p>
-                        <p className="text-[11px] text-on-surface-variant leading-none mt-0.5">{month}</p>
-                      </div>
-                      <div>
-                        {duration && (
-                          <p className="text-sm font-semibold text-on-surface">{duration}</p>
-                        )}
-                        {endP != null ? (
-                          <p className="text-xs text-on-surface-variant mt-0.5">{startP} → {endP} стр</p>
-                        ) : (
-                          <p className="text-xs text-on-surface-variant mt-0.5">с {startP} стр</p>
-                        )}
-                      </div>
+                <div key={group.dateKey} className="bg-surface-container-lowest rounded-xl border border-outline-variant/15 overflow-hidden">
+                  {/* Date header */}
+                  <button
+                    onClick={isMultiple ? toggleExpand : undefined}
+                    className={`w-full px-4 py-3 flex items-center justify-between ${isMultiple ? 'cursor-pointer active:bg-surface-container-low transition-colors' : ''}`}
+                  >
+                    <div className="flex items-center gap-2">
+                      <p className="text-sm font-bold text-on-surface">{group.label}</p>
+                      {isMultiple && (
+                        <span className="text-[11px] text-on-surface-variant bg-surface-container-low px-1.5 py-0.5 rounded">
+                          {group.entries.length} сессий
+                        </span>
+                      )}
                     </div>
-                  </div>
-                  {entry.details.comment && (
-                    <p className="text-xs text-on-surface-variant/80 mt-2 italic leading-relaxed">{entry.details.comment}</p>
+                    <span className="text-sm font-bold text-primary">+{dayPages} стр</span>
+                  </button>
+
+                  {/* Sessions — show if single or expanded */}
+                  {(!isMultiple || isExpanded) && (
+                    <div className="border-t border-outline-variant/10">
+                      {group.entries.map((entry) => {
+                        const duration = entry.session.durationMs ? formatDuration(entry.session.durationMs) : null
+                        const startP = entry.details.startPage
+                        const endP = entry.details.endPage
+                        const sessionPages = endP != null ? endP - startP : 0
+                        return (
+                          <div
+                            key={entry.session.id}
+                            className="px-4 py-2.5 border-b border-outline-variant/5 last:border-b-0"
+                          >
+                            <div className="flex items-center justify-between">
+                              <div>
+                                {duration && (
+                                  <p className="text-sm text-on-surface">{duration}</p>
+                                )}
+                                {endP != null ? (
+                                  <p className="text-xs text-on-surface-variant mt-0.5">стр. {startP} → {endP}</p>
+                                ) : (
+                                  <p className="text-xs text-on-surface-variant mt-0.5">с {startP} стр</p>
+                                )}
+                              </div>
+                              {sessionPages > 0 && (
+                                <span className="text-xs font-medium text-primary">+{sessionPages}</span>
+                              )}
+                            </div>
+                            {entry.details.comment && (
+                              <p className="text-xs text-on-surface-variant/80 mt-1.5 italic leading-relaxed">{entry.details.comment}</p>
+                            )}
+                          </div>
+                        )
+                      })}
+                    </div>
+                  )}
+
+                  {/* Expand hint */}
+                  {isMultiple && !isExpanded && (
+                    <button
+                      onClick={toggleExpand}
+                      className="w-full py-2 border-t border-outline-variant/10 text-xs text-primary font-medium"
+                    >
+                      Показать сессии
+                    </button>
                   )}
                 </div>
               )
@@ -405,8 +426,9 @@ export function BookDetailPage() {
 
       {/* Edit form */}
       {showEdit && (
-        <div className="fixed inset-0 z-[200] bg-surface/95 backdrop-blur-sm overflow-y-auto">
+        <div className="fixed inset-0 z-[200] bg-black/50 backdrop-blur-sm overflow-y-auto">
           <div className="pt-16 px-4 max-w-md mx-auto pb-24">
+           <div className="bg-surface rounded-2xl p-5 shadow-xl">
             <div className="flex items-center justify-between mb-6">
               <h2 className="font-headline text-xl font-bold text-on-surface">Редактировать</h2>
               <button
@@ -436,45 +458,70 @@ export function BookDetailPage() {
                   className="w-full px-3 py-2.5 rounded-xl bg-surface-container-low border border-outline-variant/30 text-sm text-on-surface placeholder:text-on-surface-variant/50 focus:outline-none focus:border-primary/50"
                 />
               </div>
-              <div>
-                <label className="text-xs font-semibold text-on-surface-variant uppercase tracking-wide mb-1.5 block">Оценка (1–10)</label>
-                <input
-                  type="number"
-                  min={1}
-                  max={10}
-                  value={editRating}
-                  onChange={(e) => setEditRating(e.target.value)}
-                  className="w-full px-3 py-2.5 rounded-xl bg-surface-container-low border border-outline-variant/30 text-sm text-on-surface placeholder:text-on-surface-variant/50 focus:outline-none focus:border-primary/50"
-                  placeholder="—"
-                />
-              </div>
-              <div className="flex gap-3">
-                <div className="flex-1">
-                  <label className="text-xs font-semibold text-on-surface-variant uppercase tracking-wide mb-1.5 block">Месяц</label>
-                  <select
-                    value={editMonth}
-                    onChange={(e) => setEditMonth(e.target.value)}
-                    className="w-full px-3 py-2.5 rounded-xl bg-surface-container-low border border-outline-variant/30 text-sm text-on-surface focus:outline-none focus:border-primary/50"
-                  >
-                    <option value="">—</option>
-                    {MONTH_NAMES.map((name, i) => (
-                      <option key={i + 1} value={i + 1}>{name}</option>
-                    ))}
-                  </select>
-                </div>
-                <div className="flex-1">
-                  <label className="text-xs font-semibold text-on-surface-variant uppercase tracking-wide mb-1.5 block">Год</label>
+
+              {/* Кол-во страниц — только для читаемых */}
+              {book.status === 'reading' && (
+                <div>
+                  <label className="text-xs font-semibold text-on-surface-variant uppercase tracking-wide mb-1.5 block">Страниц в книге</label>
                   <input
                     type="number"
-                    min={1900}
-                    max={2100}
-                    value={editYear}
-                    onChange={(e) => setEditYear(e.target.value)}
+                    min={lastPage > 0 ? lastPage : 1}
+                    value={editTotalPages}
+                    onChange={(e) => setEditTotalPages(e.target.value)}
                     className="w-full px-3 py-2.5 rounded-xl bg-surface-container-low border border-outline-variant/30 text-sm text-on-surface placeholder:text-on-surface-variant/50 focus:outline-none focus:border-primary/50"
-                    placeholder={String(new Date().getFullYear())}
+                    placeholder="—"
                   />
+                  {lastPage > 0 && (
+                    <p className="text-[11px] text-on-surface-variant mt-1">Минимум {lastPage} (текущая страница)</p>
+                  )}
                 </div>
-              </div>
+              )}
+
+              {/* Рейтинг и дата — только для прочитанных */}
+              {book.status === 'finished' && (
+                <>
+                  <div>
+                    <label className="text-xs font-semibold text-on-surface-variant uppercase tracking-wide mb-1.5 block">Оценка (1–10)</label>
+                    <input
+                      type="number"
+                      min={1}
+                      max={10}
+                      value={editRating}
+                      onChange={(e) => setEditRating(e.target.value)}
+                      className="w-full px-3 py-2.5 rounded-xl bg-surface-container-low border border-outline-variant/30 text-sm text-on-surface placeholder:text-on-surface-variant/50 focus:outline-none focus:border-primary/50"
+                      placeholder="—"
+                    />
+                  </div>
+                  <div className="flex gap-3">
+                    <div className="flex-1">
+                      <label className="text-xs font-semibold text-on-surface-variant uppercase tracking-wide mb-1.5 block">Месяц</label>
+                      <select
+                        value={editMonth}
+                        onChange={(e) => setEditMonth(e.target.value)}
+                        className="w-full px-3 py-2.5 rounded-xl bg-surface-container-low border border-outline-variant/30 text-sm text-on-surface focus:outline-none focus:border-primary/50"
+                      >
+                        <option value="">—</option>
+                        {MONTH_NAMES.map((name, i) => (
+                          <option key={i + 1} value={i + 1}>{name}</option>
+                        ))}
+                      </select>
+                    </div>
+                    <div className="flex-1">
+                      <label className="text-xs font-semibold text-on-surface-variant uppercase tracking-wide mb-1.5 block">Год</label>
+                      <input
+                        type="number"
+                        min={1900}
+                        max={2100}
+                        value={editYear}
+                        onChange={(e) => setEditYear(e.target.value)}
+                        className="w-full px-3 py-2.5 rounded-xl bg-surface-container-low border border-outline-variant/30 text-sm text-on-surface placeholder:text-on-surface-variant/50 focus:outline-none focus:border-primary/50"
+                        placeholder={String(new Date().getFullYear())}
+                      />
+                    </div>
+                  </div>
+                </>
+              )}
+
               <div>
                 <label className="text-xs font-semibold text-on-surface-variant uppercase tracking-wide mb-1.5 block">Обложка (URL)</label>
                 <input
@@ -511,6 +558,7 @@ export function BookDetailPage() {
                 </button>
               </div>
             </form>
+           </div>
           </div>
         </div>
       )}

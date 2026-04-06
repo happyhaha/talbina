@@ -7,6 +7,7 @@ interface ReadingStopFormProps {
   totalPages: number | null
   onStop: (endPage: number, comment: string | null) => void
   onFinishBook?: () => void
+  onRateBook?: (rating: number | null, readMonth: number, readYear: number) => void
   onDismiss: () => void
 }
 
@@ -50,11 +51,16 @@ function ConfettiPiece({ index }: { index: number }) {
   )
 }
 
-export function ReadingStopForm({ bookTitle, sessionMs, lastPage, totalPages, onStop, onFinishBook, onDismiss }: ReadingStopFormProps) {
+const MONTH_NAMES = ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь']
+
+export function ReadingStopForm({ bookTitle, sessionMs, lastPage, totalPages, onStop, onFinishBook, onRateBook, onDismiss }: ReadingStopFormProps) {
   const [endPage, setEndPage] = useState('')
   const [comment, setComment] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [showBookComplete, setShowBookComplete] = useState(false)
+  const [finishRating, setFinishRating] = useState('')
+  const [finishMonth] = useState(new Date().getMonth() + 1)
+  const [finishYear] = useState(new Date().getFullYear())
 
   function handleSubmit(e: FormEvent) {
     e.preventDefault()
@@ -90,12 +96,29 @@ export function ReadingStopForm({ bookTitle, sessionMs, lastPage, totalPages, on
             Книга прочитана!
           </h2>
           <p className="text-on-surface-variant text-lg font-medium mb-2">{bookTitle}</p>
-          <p className="text-on-surface-variant/60 text-sm mb-10">{totalPages} стр.</p>
+          <p className="text-on-surface-variant/60 text-sm mb-6">{totalPages} стр.</p>
+
+          <div className="mb-8 w-full max-w-xs mx-auto">
+            <label className="text-xs font-semibold text-on-surface-variant uppercase tracking-wide mb-2 block">Оценка (1–10)</label>
+            <input
+              type="number"
+              min={1}
+              max={10}
+              value={finishRating}
+              onChange={(e) => setFinishRating(e.target.value)}
+              placeholder="—"
+              className="w-full px-4 py-3 rounded-xl bg-surface-container-lowest border border-outline-variant/15 text-center text-lg font-bold text-on-surface focus:outline-none focus:border-primary/50"
+            />
+          </div>
+
           <button
-            onClick={onDismiss}
+            onClick={() => {
+              onRateBook?.(finishRating ? Number(finishRating) : null, finishMonth, finishYear)
+              onDismiss()
+            }}
             className="px-8 py-3 bg-gradient-to-r from-primary to-primary-container text-on-primary font-semibold rounded-xl shadow-lg active:scale-[0.98] transition-all"
           >
-            На главную
+            Готово
           </button>
         </div>
       </section>
