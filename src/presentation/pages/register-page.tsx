@@ -16,7 +16,7 @@ export function RegisterPage() {
     setLoading(true)
     try {
       await signUp(email, password)
-      navigate('/')
+      navigate('/', { replace: true })
     } catch (err: any) {
       setError(err.message)
     } finally {

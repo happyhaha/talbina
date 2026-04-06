@@ -7,7 +7,7 @@ export function WelcomePage() {
 
   async function handleDone() {
     await markWelcomeSeen()
-    navigate('/onboarding')
+    navigate('/onboarding', { replace: true })
   }
 
   return (

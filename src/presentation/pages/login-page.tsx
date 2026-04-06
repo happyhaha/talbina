@@ -16,7 +16,7 @@ export function LoginPage() {
     setLoading(true)
     try {
       await signIn(email, password)
-      navigate('/')
+      navigate('/', { replace: true })
     } catch (err: any) {
       setError(err.message)
     } finally {

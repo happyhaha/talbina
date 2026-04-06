@@ -17,8 +17,8 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { welcomeSeen, loading: settingsLoading } = useUserSettings()
 
   if (authLoading || settingsLoading) return <div className="loading">Загрузка...</div>
-  if (!user) return <Navigate to="/login" />
-  if (welcomeSeen === false) return <Navigate to="/welcome" />
+  if (!user) return <Navigate to="/login" replace />
+  if (welcomeSeen === false) return <Navigate to="/welcome" replace />
 
   return (
     <>
@@ -32,7 +32,7 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
 function GuestRoute({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth()
   if (loading) return <div className="loading">Загрузка...</div>
-  if (user) return <Navigate to="/" />
+  if (user) return <Navigate to="/" replace />
   return <>{children}</>
 }
 
@@ -41,8 +41,8 @@ function WelcomeRoute({ children }: { children: React.ReactNode }) {
   const { welcomeSeen, loading: settingsLoading } = useUserSettings()
 
   if (authLoading || settingsLoading) return <div className="loading">Загрузка...</div>
-  if (!user) return <Navigate to="/login" />
-  if (welcomeSeen === true) return <Navigate to="/" />
+  if (!user) return <Navigate to="/login" replace />
+  if (welcomeSeen === true) return <Navigate to="/" replace />
 
   return <>{children}</>
 }
@@ -59,7 +59,7 @@ export function AppRouter() {
         <Route path="/stats" element={<ProtectedRoute><StatsPage /></ProtectedRoute>} />
         <Route path="/stats/:activityId" element={<ProtectedRoute><ActivityDetailPage /></ProtectedRoute>} />
         <Route path="/profile" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
-        <Route path="*" element={<Navigate to="/" />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>
   )

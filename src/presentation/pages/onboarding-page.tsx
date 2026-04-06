@@ -20,7 +20,7 @@ export function OnboardingPage() {
   }
 
   function handleDone() {
-    navigate('/')
+    navigate('/', { replace: true })
   }
 
   const isSelected = (name: string) => activities.some((a) => a.name === name)

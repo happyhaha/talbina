@@ -42,7 +42,7 @@ export function HomePage() {
 
   useEffect(() => {
     if (!activitiesLoading && !activitiesError && activities.length === 0) {
-      navigate('/onboarding')
+      navigate('/onboarding', { replace: true })
     }
   }, [activitiesLoading, activitiesError, activities, navigate])
 
