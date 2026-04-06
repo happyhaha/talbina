@@ -3,6 +3,7 @@ import { AppProvider } from '@/presentation/providers/app-provider'
 import { UserSettingsProvider } from '@/presentation/hooks/use-user-settings'
 import { AppRouter } from '@/presentation/router'
 import { useTheme } from '@/presentation/hooks/use-theme'
+import { UpdatePrompt } from '@/presentation/components/update-prompt'
 
 function ThemeInit() {
   useTheme()
@@ -15,6 +16,7 @@ export default function App() {
       <AppProvider>
         <UserSettingsProvider>
           <ThemeInit />
+          <UpdatePrompt />
           <AppRouter />
         </UserSettingsProvider>
       </AppProvider>
