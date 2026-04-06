@@ -8,6 +8,29 @@ interface CreateBookInput {
   initialPage?: number
 }
 
+interface CreateFinishedBookInput {
+  userId: UserId
+  title: string
+  author?: string
+  totalPages?: number
+  coverUrl?: string
+  rating?: number
+  readMonth: number
+  readYear: number
+  note?: string
+}
+
+interface UpdateBookInput {
+  title?: string
+  author?: string
+  totalPages?: number
+  coverUrl?: string
+  rating?: number
+  readMonth?: number
+  readYear?: number
+  note?: string
+}
+
 export function createBook(input: CreateBookInput): BookData {
   if (!input.title.trim()) {
     throw new Error('Название книги не может быть пустым')
@@ -27,6 +50,47 @@ export function createBook(input: CreateBookInput): BookData {
     status: isAlreadyFinished ? 'finished' : 'reading',
     createdAt: new Date(),
     finishedAt: isAlreadyFinished ? new Date() : null,
+    rating: null,
+    readMonth: null,
+    readYear: null,
+    note: null,
+  }
+}
+
+export function createFinishedBook(input: CreateFinishedBookInput): BookData {
+  if (!input.title.trim()) {
+    throw new Error('Название книги не может быть пустым')
+  }
+
+  return {
+    id: crypto.randomUUID(),
+    userId: input.userId,
+    title: input.title.trim(),
+    author: input.author?.trim() ?? null,
+    totalPages: input.totalPages ?? null,
+    initialPage: 0,
+    coverUrl: input.coverUrl ?? null,
+    status: 'finished',
+    createdAt: new Date(),
+    finishedAt: new Date(),
+    rating: input.rating ?? null,
+    readMonth: input.readMonth,
+    readYear: input.readYear,
+    note: input.note ?? null,
+  }
+}
+
+export function updateBook(book: BookData, input: UpdateBookInput): BookData {
+  return {
+    ...book,
+    ...(input.title !== undefined ? { title: input.title.trim() } : {}),
+    ...(input.author !== undefined ? { author: input.author?.trim() ?? null } : {}),
+    ...(input.totalPages !== undefined ? { totalPages: input.totalPages } : {}),
+    ...(input.coverUrl !== undefined ? { coverUrl: input.coverUrl } : {}),
+    ...(input.rating !== undefined ? { rating: input.rating } : {}),
+    ...(input.readMonth !== undefined ? { readMonth: input.readMonth } : {}),
+    ...(input.readYear !== undefined ? { readYear: input.readYear } : {}),
+    ...(input.note !== undefined ? { note: input.note } : {}),
   }
 }
 

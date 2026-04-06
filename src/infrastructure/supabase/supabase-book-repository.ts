@@ -9,6 +9,10 @@ function toData(row: any): BookData {
     coverUrl: row.cover_url ?? null,
     status: row.status, createdAt: new Date(row.created_at),
     finishedAt: row.finished_at ? new Date(row.finished_at) : null,
+    rating: row.rating ?? null,
+    readMonth: row.read_month ?? null,
+    readYear: row.read_year ?? null,
+    note: row.note ?? null,
   }
 }
 
@@ -19,6 +23,10 @@ function toRow(data: BookData) {
     cover_url: data.coverUrl ?? null,
     status: data.status, created_at: data.createdAt.toISOString(),
     finished_at: data.finishedAt?.toISOString() ?? null,
+    rating: data.rating ?? null,
+    read_month: data.readMonth ?? null,
+    read_year: data.readYear ?? null,
+    note: data.note ?? null,
   }
 }
 

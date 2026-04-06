@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { createBook, finishBook } from '@/domain/entities/book'
+import { createBook, finishBook, createFinishedBook, updateBook } from '@/domain/entities/book'
 
 describe('Book', () => {
   beforeEach(() => {
@@ -30,6 +30,61 @@ describe('Book', () => {
 
     it('rejects empty title', () => {
       expect(() => createBook({ userId: 'user-1', title: '' })).toThrow('Название книги не может быть пустым')
+    })
+  })
+
+  describe('createFinishedBook', () => {
+    it('creates a book with status finished', () => {
+      const book = createFinishedBook({
+        userId: 'user-1',
+        title: 'Мастер и Маргарита',
+        author: 'Булгаков',
+        rating: 9,
+        readMonth: 3,
+        readYear: 2025,
+        note: 'Потрясающая книга',
+      })
+      expect(book.status).toBe('finished')
+      expect(book.title).toBe('Мастер и Маргарита')
+      expect(book.author).toBe('Булгаков')
+      expect(book.rating).toBe(9)
+      expect(book.readMonth).toBe(3)
+      expect(book.readYear).toBe(2025)
+      expect(book.note).toBe('Потрясающая книга')
+      expect(book.finishedAt).toBeInstanceOf(Date)
+    })
+
+    it('requires title', () => {
+      expect(() => createFinishedBook({
+        userId: 'user-1', title: '', readMonth: 3, readYear: 2025,
+      })).toThrow('Название книги не может быть пустым')
+    })
+
+    it('allows minimal fields', () => {
+      const book = createFinishedBook({
+        userId: 'user-1', title: '1984', readMonth: 1, readYear: 2020,
+      })
+      expect(book.author).toBeNull()
+      expect(book.rating).toBeNull()
+      expect(book.note).toBeNull()
+      expect(book.status).toBe('finished')
+    })
+  })
+
+  describe('updateBook', () => {
+    it('updates editable fields', () => {
+      const book = createFinishedBook({
+        userId: 'user-1', title: '1984', readMonth: 1, readYear: 2020,
+      })
+      const updated = updateBook(book, {
+        author: 'Оруэлл', rating: 8, note: 'Классика',
+        coverUrl: 'https://example.com/cover.jpg',
+      })
+      expect(updated.author).toBe('Оруэлл')
+      expect(updated.rating).toBe(8)
+      expect(updated.note).toBe('Классика')
+      expect(updated.coverUrl).toBe('https://example.com/cover.jpg')
+      expect(updated.title).toBe('1984')
     })
   })
 

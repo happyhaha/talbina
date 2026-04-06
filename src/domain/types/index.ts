@@ -48,6 +48,10 @@ export interface BookData {
   status: BookStatus
   createdAt: Date
   finishedAt: Date | null
+  rating: number | null
+  readMonth: number | null
+  readYear: number | null
+  note: string | null
 }
 
 export interface DailyTrend {
