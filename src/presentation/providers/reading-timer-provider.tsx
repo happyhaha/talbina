@@ -111,8 +111,8 @@ export function ReadingTimerProvider({ children }: { children: React.ReactNode }
     if (currentBookId) await updateBookFields(currentBookId, { rating, readMonth, readYear })
   }, [currentBookId, updateBookFields])
 
-  const handleStopFormDismiss = useCallback(() => {
-    refresh()
+  const handleStopFormDismiss = useCallback(async () => {
+    await refresh()
     setShowStopForm(false)
     setCurrentBookId(null)
     setLastSessionId(null)

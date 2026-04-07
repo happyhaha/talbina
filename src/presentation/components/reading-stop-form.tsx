@@ -60,7 +60,7 @@ export function ReadingStopForm({ bookTitle, sessionMs, lastPage, totalPages, on
   const [finishMonth] = useState(new Date().getMonth() + 1)
   const [finishYear] = useState(new Date().getFullYear())
 
-  function handleSubmit(e: FormEvent) {
+  async function handleSubmit(e: FormEvent) {
     e.preventDefault()
     const page = Number(endPage)
     if (page < lastPage) {
@@ -69,12 +69,12 @@ export function ReadingStopForm({ bookTitle, sessionMs, lastPage, totalPages, on
     }
     setError(null)
 
-    onStop(page, comment.trim() || null)
+    await onStop(page, comment.trim() || null)
     if (totalPages && page >= totalPages) {
-      onFinishBook?.()
+      await onFinishBook?.()
       setShowBookComplete(true)
     } else {
-      onDismiss()
+      await onDismiss()
     }
   }
 
@@ -110,9 +110,9 @@ export function ReadingStopForm({ bookTitle, sessionMs, lastPage, totalPages, on
           </div>
 
           <button
-            onClick={() => {
-              onRateBook?.(finishRating ? Number(finishRating) : null, finishMonth, finishYear)
-              onDismiss()
+            onClick={async () => {
+              await onRateBook?.(finishRating ? Number(finishRating) : null, finishMonth, finishYear)
+              await onDismiss()
             }}
             className="px-8 py-3 bg-gradient-to-r from-primary to-primary-container text-on-primary font-semibold rounded-xl shadow-lg active:scale-[0.98] transition-all"
           >

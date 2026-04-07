@@ -5,7 +5,7 @@ const MONTH_NAMES = [
   'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь',
 ]
 
-const SCALE = 2
+const SCALE = 3
 const PADDING = 40 * SCALE
 const BOOK_ROW_HEIGHT = 70 * SCALE
 const HEADER_HEIGHT = 100 * SCALE
@@ -15,12 +15,25 @@ const COVER_SIZE = 50 * SCALE
 const STAR = '★'
 
 function loadImage(src: string): Promise<HTMLImageElement> {
-  return new Promise((resolve, reject) => {
-    const img = new Image()
-    img.crossOrigin = 'anonymous'
-    img.onload = () => resolve(img)
-    img.onerror = reject
-    img.src = src
+  return new Promise(async (resolve, reject) => {
+    try {
+      // Fetch as blob to bypass CORS restrictions on canvas
+      const res = await fetch(src)
+      const blob = await res.blob()
+      const url = URL.createObjectURL(blob)
+      const img = new Image()
+      img.onload = () => {
+        URL.revokeObjectURL(url)
+        resolve(img)
+      }
+      img.onerror = () => {
+        URL.revokeObjectURL(url)
+        reject(new Error('Image load failed'))
+      }
+      img.src = url
+    } catch {
+      reject(new Error('Image fetch failed'))
+    }
   })
 }
 
