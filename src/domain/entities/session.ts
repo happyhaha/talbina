@@ -19,8 +19,23 @@ export function createSession(input: CreateSessionInput): SessionData {
     startedAt: now,
     stoppedAt: null,
     durationMs: null,
+    pausedAt: null,
+    totalPausedMs: 0,
     date: formatDate(now),
   }
+}
+
+export function pauseSession(session: SessionData): SessionData {
+  if (session.stoppedAt !== null) throw new Error('Сессия уже завершена')
+  if (session.pausedAt !== null) throw new Error('Сессия уже на паузе')
+  return { ...session, pausedAt: new Date() }
+}
+
+export function resumeSession(session: SessionData): SessionData {
+  if (session.pausedAt === null) throw new Error('Сессия не на паузе')
+  const now = new Date()
+  const pauseDuration = now.getTime() - session.pausedAt.getTime()
+  return { ...session, pausedAt: null, totalPausedMs: session.totalPausedMs + pauseDuration }
 }
 
 export function stopSession(session: SessionData): SessionData {
@@ -29,13 +44,19 @@ export function stopSession(session: SessionData): SessionData {
   }
 
   const now = new Date()
-  const rawDuration = now.getTime() - session.startedAt.getTime()
+  let totalPausedMs = session.totalPausedMs
+  if (session.pausedAt !== null) {
+    totalPausedMs += now.getTime() - session.pausedAt.getTime()
+  }
+  const rawDuration = now.getTime() - session.startedAt.getTime() - totalPausedMs
   const durationMs = Math.min(rawDuration, AUTO_LIMIT_MS)
 
   return {
     ...session,
     stoppedAt: now,
     durationMs,
+    pausedAt: null,
+    totalPausedMs,
   }
 }
 
@@ -43,7 +64,9 @@ export function getElapsedMs(session: SessionData): number {
   if (session.durationMs !== null) {
     return session.durationMs
   }
-  const elapsed = new Date().getTime() - session.startedAt.getTime()
+  const now = new Date().getTime()
+  const currentPauseMs = session.pausedAt ? now - session.pausedAt.getTime() : 0
+  const elapsed = now - session.startedAt.getTime() - session.totalPausedMs - currentPauseMs
   return Math.min(elapsed, AUTO_LIMIT_MS)
 }
 
@@ -51,6 +74,8 @@ export function isExpired(session: SessionData): boolean {
   if (session.stoppedAt !== null) {
     return false
   }
-  const elapsed = new Date().getTime() - session.startedAt.getTime()
-  return elapsed >= AUTO_LIMIT_MS
+  const now = new Date().getTime()
+  const currentPauseMs = session.pausedAt ? now - session.pausedAt.getTime() : 0
+  const activeMs = now - session.startedAt.getTime() - session.totalPausedMs - currentPauseMs
+  return activeMs >= AUTO_LIMIT_MS
 }

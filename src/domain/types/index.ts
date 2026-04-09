@@ -24,6 +24,8 @@ export interface SessionData {
   startedAt: Date
   stoppedAt: Date | null
   durationMs: number | null
+  pausedAt: Date | null
+  totalPausedMs: number
   date: string // YYYY-MM-DD
 }
 
