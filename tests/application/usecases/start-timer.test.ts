@@ -12,6 +12,7 @@ function mockSessionRepo(activeSession: null | object = null): SessionRepository
     saveReadingDetails: vi.fn(),
     getReadingDetails: vi.fn(),
     getReadingDetailsByDateRange: vi.fn(),
+    delete: vi.fn().mockResolvedValue(undefined),
   }
 }
 
@@ -21,6 +22,8 @@ describe('StartTimer', () => {
     const result = await startTimer(repo, { userId: 'user-1', activityId: 'act-1' })
     expect(result.activityId).toBe('act-1')
     expect(result.stoppedAt).toBeNull()
+    expect(result.pausedAt).toBeNull()
+    expect(result.totalPausedMs).toBe(0)
     expect(repo.save).toHaveBeenCalledOnce()
   })
 
