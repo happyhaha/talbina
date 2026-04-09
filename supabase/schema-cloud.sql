@@ -25,6 +25,8 @@ CREATE TABLE activity_sessions (
   started_at TIMESTAMPTZ NOT NULL,
   stopped_at TIMESTAMPTZ,
   duration_ms BIGINT,
+  paused_at TIMESTAMPTZ,
+  total_paused_ms BIGINT NOT NULL DEFAULT 0,
   date TEXT NOT NULL
 );
 

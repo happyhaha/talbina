@@ -7,6 +7,8 @@ function toData(row: any): SessionData {
     id: row.id, userId: row.user_id, activityId: row.activity_id,
     startedAt: new Date(row.started_at), stoppedAt: row.stopped_at ? new Date(row.stopped_at) : null,
     durationMs: row.duration_ms, date: row.date,
+    pausedAt: row.paused_at ? new Date(row.paused_at) : null,
+    totalPausedMs: row.total_paused_ms ?? 0,
   }
 }
 
@@ -15,6 +17,8 @@ function toRow(data: SessionData) {
     id: data.id, user_id: data.userId, activity_id: data.activityId,
     started_at: data.startedAt.toISOString(), stopped_at: data.stoppedAt?.toISOString() ?? null,
     duration_ms: data.durationMs, date: data.date,
+    paused_at: data.pausedAt?.toISOString() ?? null,
+    total_paused_ms: data.totalPausedMs,
   }
 }
 
