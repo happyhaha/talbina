@@ -15,9 +15,12 @@ function formatTime(ms: number): string {
 export function MiniPlayer() {
   const {
     isRunning,
+    isPaused,
     elapsedMs,
     currentBookTitle,
     stopReading,
+    pauseReading,
+    resumeReading,
     showStopForm,
     stopFormData,
     handleStopFormSave,
@@ -35,10 +38,12 @@ export function MiniPlayer() {
         <div className="fixed bottom-16 left-0 right-0 z-[60] px-3 pb-1">
           <div className="max-w-md mx-auto bg-primary rounded-2xl shadow-lg px-4 py-3 flex items-center gap-3">
             {/* Pulsing dot */}
-            <div className="relative shrink-0">
-              <div className="w-2.5 h-2.5 rounded-full bg-on-primary" />
-              <div className="absolute inset-0 w-2.5 h-2.5 rounded-full bg-on-primary animate-ping opacity-50" />
-            </div>
+            {!isPaused && (
+              <div className="relative shrink-0">
+                <div className="w-2.5 h-2.5 rounded-full bg-on-primary" />
+                <div className="absolute inset-0 w-2.5 h-2.5 rounded-full bg-on-primary animate-ping opacity-50" />
+              </div>
+            )}
 
             {/* Book title */}
             <div className="flex-1 min-w-0">
@@ -49,6 +54,16 @@ export function MiniPlayer() {
             <span className="text-sm font-mono font-bold text-on-primary tabular-nums shrink-0">
               {formatTime(elapsedMs)}
             </span>
+
+            {/* Pause/Resume button */}
+            <button
+              onClick={isPaused ? resumeReading : pauseReading}
+              className="w-9 h-9 rounded-full bg-on-primary/20 flex items-center justify-center shrink-0 active:scale-90 transition-all"
+            >
+              <span className="material-symbols-outlined text-on-primary text-lg" style={{ fontVariationSettings: "'FILL' 1" }}>
+                {isPaused ? 'play_arrow' : 'pause'}
+              </span>
+            </button>
 
             {/* Stop button */}
             <button

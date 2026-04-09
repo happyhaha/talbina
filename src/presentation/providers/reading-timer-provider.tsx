@@ -15,11 +15,14 @@ interface StopFormData {
 
 interface ReadingTimerContextValue {
   isRunning: boolean
+  isPaused: boolean
   elapsedMs: number
   currentBookId: string | null
   currentBookTitle: string | null
   startReading: (bookId: string, startPage: number) => void
   stopReading: () => Promise<void>
+  pauseReading: () => Promise<void>
+  resumeReading: () => Promise<void>
   showStopForm: boolean
   stopFormData: StopFormData | null
   handleStopFormSave: (endPage: number, comment: string | null) => Promise<void>
@@ -33,7 +36,7 @@ const ReadingTimerContext = createContext<ReadingTimerContextValue | null>(null)
 const MIN_SESSION_MS = 30_000
 
 export function ReadingTimerProvider({ children }: { children: React.ReactNode }) {
-  const { activeSession, elapsedMs, isRunning, start, stop } = useTimer()
+  const { activeSession, elapsedMs, isRunning, isPaused, start, stop, pause, resume } = useTimer()
   const { books, finishBook, updateBookFields, refresh } = useBooks()
   const { activeActivities } = useActivities()
   const { sessionRepo } = useRepositories()
@@ -111,6 +114,14 @@ export function ReadingTimerProvider({ children }: { children: React.ReactNode }
     if (currentBookId) await updateBookFields(currentBookId, { rating, readMonth, readYear })
   }, [currentBookId, updateBookFields])
 
+  const pauseReading = useCallback(async () => {
+    await pause()
+  }, [pause])
+
+  const resumeReading = useCallback(async () => {
+    await resume()
+  }, [resume])
+
   const handleStopFormDismiss = useCallback(async () => {
     await refresh()
     setShowStopForm(false)
@@ -121,11 +132,14 @@ export function ReadingTimerProvider({ children }: { children: React.ReactNode }
   return (
     <ReadingTimerContext.Provider value={{
       isRunning,
+      isPaused,
       elapsedMs,
       currentBookId,
       currentBookTitle: currentBook?.title ?? null,
       startReading,
       stopReading,
+      pauseReading,
+      resumeReading,
       showStopForm,
       stopFormData,
       handleStopFormSave,
