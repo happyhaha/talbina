@@ -4,7 +4,7 @@ import { useRepositories } from '@/presentation/providers/app-provider'
 import { useAuth } from './use-auth'
 import { startTimer } from '@/application/usecases/start-timer'
 import { stopTimer } from '@/application/usecases/stop-timer'
-import { getElapsedMs, isExpired } from '@/domain/entities/session'
+import { getElapsedMs, isExpired, pauseSession, resumeSession } from '@/domain/entities/session'
 import { createReadingDetails } from '@/domain/entities/reading-details'
 
 export function useTimer() {
@@ -20,25 +20,45 @@ export function useTimer() {
     sessionRepo.getActive(user.id).then(setActiveSession).catch(() => {})
   }, [user, sessionRepo])
 
-  useEffect(() => {
-    if (!activeSession) {
-      setElapsedMs(0)
-      if (intervalRef.current) clearInterval(intervalRef.current)
-      return
-    }
+  const startTicking = useCallback((session: SessionData) => {
+    if (intervalRef.current) clearInterval(intervalRef.current)
 
     function tick() {
-      if (activeSession && isExpired(activeSession)) {
+      if (isExpired(session)) {
         handleStopRef.current?.()
         return
       }
-      setElapsedMs(activeSession ? getElapsedMs(activeSession) : 0)
+      setElapsedMs(getElapsedMs(session))
     }
 
     tick()
     intervalRef.current = window.setInterval(tick, 1000)
-    return () => { if (intervalRef.current) clearInterval(intervalRef.current) }
-  }, [activeSession])
+  }, [])
+
+  const stopTicking = useCallback(() => {
+    if (intervalRef.current) {
+      clearInterval(intervalRef.current)
+      intervalRef.current = null
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!activeSession) {
+      setElapsedMs(0)
+      stopTicking()
+      return
+    }
+
+    if (activeSession.pausedAt) {
+      // Paused — show frozen time, no ticking
+      stopTicking()
+      setElapsedMs(getElapsedMs(activeSession))
+      return
+    }
+
+    startTicking(activeSession)
+    return () => stopTicking()
+  }, [activeSession, startTicking, stopTicking])
 
   const handleStart = useCallback(async (
     activityId: string,
@@ -73,13 +93,30 @@ export function useTimer() {
     return stopped
   }, [user, sessionRepo])
 
+  const handlePause = useCallback(async () => {
+    if (!activeSession || activeSession.pausedAt) return
+    const paused = pauseSession(activeSession)
+    await sessionRepo.save(paused)
+    setActiveSession(paused)
+  }, [activeSession, sessionRepo])
+
+  const handleResume = useCallback(async () => {
+    if (!activeSession || !activeSession.pausedAt) return
+    const resumed = resumeSession(activeSession)
+    await sessionRepo.save(resumed)
+    setActiveSession(resumed)
+  }, [activeSession, sessionRepo])
+
   handleStopRef.current = handleStop
 
   return {
     activeSession,
     elapsedMs,
     isRunning: activeSession !== null,
+    isPaused: activeSession?.pausedAt !== null && activeSession?.pausedAt !== undefined,
     start: handleStart,
     stop: handleStop,
+    pause: handlePause,
+    resume: handleResume,
   }
 }
