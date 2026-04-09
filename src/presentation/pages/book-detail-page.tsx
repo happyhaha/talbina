@@ -445,7 +445,7 @@ export function BookDetailPage() {
                   type="text"
                   value={editTitle}
                   onChange={(e) => setEditTitle(e.target.value)}
-                  className="w-full px-3 py-2.5 rounded-xl bg-surface-container-low border border-outline-variant/30 text-sm text-on-surface placeholder:text-on-surface-variant/50 focus:outline-none focus:border-primary/50"
+                  className="w-full px-3 py-2.5 rounded-xl bg-surface-container-low border border-outline-variant/30 text-base text-on-surface placeholder:text-on-surface-variant/50 focus:outline-none focus:border-primary/50"
                   required
                 />
               </div>
@@ -455,7 +455,7 @@ export function BookDetailPage() {
                   type="text"
                   value={editAuthor}
                   onChange={(e) => setEditAuthor(e.target.value)}
-                  className="w-full px-3 py-2.5 rounded-xl bg-surface-container-low border border-outline-variant/30 text-sm text-on-surface placeholder:text-on-surface-variant/50 focus:outline-none focus:border-primary/50"
+                  className="w-full px-3 py-2.5 rounded-xl bg-surface-container-low border border-outline-variant/30 text-base text-on-surface placeholder:text-on-surface-variant/50 focus:outline-none focus:border-primary/50"
                 />
               </div>
 
@@ -468,7 +468,7 @@ export function BookDetailPage() {
                     min={lastPage > 0 ? lastPage : 1}
                     value={editTotalPages}
                     onChange={(e) => setEditTotalPages(e.target.value)}
-                    className="w-full px-3 py-2.5 rounded-xl bg-surface-container-low border border-outline-variant/30 text-sm text-on-surface placeholder:text-on-surface-variant/50 focus:outline-none focus:border-primary/50"
+                    className="w-full px-3 py-2.5 rounded-xl bg-surface-container-low border border-outline-variant/30 text-base text-on-surface placeholder:text-on-surface-variant/50 focus:outline-none focus:border-primary/50"
                     placeholder="—"
                   />
                   {lastPage > 0 && (
@@ -488,7 +488,7 @@ export function BookDetailPage() {
                       max={10}
                       value={editRating}
                       onChange={(e) => setEditRating(e.target.value)}
-                      className="w-full px-3 py-2.5 rounded-xl bg-surface-container-low border border-outline-variant/30 text-sm text-on-surface placeholder:text-on-surface-variant/50 focus:outline-none focus:border-primary/50"
+                      className="w-full px-3 py-2.5 rounded-xl bg-surface-container-low border border-outline-variant/30 text-base text-on-surface placeholder:text-on-surface-variant/50 focus:outline-none focus:border-primary/50"
                       placeholder="—"
                     />
                   </div>
@@ -498,7 +498,7 @@ export function BookDetailPage() {
                       <select
                         value={editMonth}
                         onChange={(e) => setEditMonth(e.target.value)}
-                        className="w-full px-3 py-2.5 rounded-xl bg-surface-container-low border border-outline-variant/30 text-sm text-on-surface focus:outline-none focus:border-primary/50"
+                        className="w-full px-3 py-2.5 rounded-xl bg-surface-container-low border border-outline-variant/30 text-base text-on-surface focus:outline-none focus:border-primary/50"
                       >
                         <option value="">—</option>
                         {MONTH_NAMES.map((name, i) => (
@@ -514,7 +514,7 @@ export function BookDetailPage() {
                         max={2100}
                         value={editYear}
                         onChange={(e) => setEditYear(e.target.value)}
-                        className="w-full px-3 py-2.5 rounded-xl bg-surface-container-low border border-outline-variant/30 text-sm text-on-surface placeholder:text-on-surface-variant/50 focus:outline-none focus:border-primary/50"
+                        className="w-full px-3 py-2.5 rounded-xl bg-surface-container-low border border-outline-variant/30 text-base text-on-surface placeholder:text-on-surface-variant/50 focus:outline-none focus:border-primary/50"
                         placeholder={String(new Date().getFullYear())}
                       />
                     </div>
@@ -528,7 +528,7 @@ export function BookDetailPage() {
                   type="url"
                   value={editCoverUrl}
                   onChange={(e) => setEditCoverUrl(e.target.value)}
-                  className="w-full px-3 py-2.5 rounded-xl bg-surface-container-low border border-outline-variant/30 text-sm text-on-surface placeholder:text-on-surface-variant/50 focus:outline-none focus:border-primary/50"
+                  className="w-full px-3 py-2.5 rounded-xl bg-surface-container-low border border-outline-variant/30 text-base text-on-surface placeholder:text-on-surface-variant/50 focus:outline-none focus:border-primary/50"
                   placeholder="https://..."
                 />
               </div>
@@ -538,7 +538,7 @@ export function BookDetailPage() {
                   value={editNote}
                   onChange={(e) => setEditNote(e.target.value)}
                   rows={4}
-                  className="w-full px-3 py-2.5 rounded-xl bg-surface-container-low border border-outline-variant/30 text-sm text-on-surface placeholder:text-on-surface-variant/50 focus:outline-none focus:border-primary/50 resize-none"
+                  className="w-full px-3 py-2.5 rounded-xl bg-surface-container-low border border-outline-variant/30 text-base text-on-surface placeholder:text-on-surface-variant/50 focus:outline-none focus:border-primary/50 resize-none"
                   placeholder="Впечатления, мысли..."
                 />
               </div>
