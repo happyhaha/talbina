@@ -1,11 +1,15 @@
+import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useUserSettings } from '@/presentation/hooks/use-user-settings'
 
 export function WelcomePage() {
   const navigate = useNavigate()
   const { markWelcomeSeen } = useUserSettings()
+  const [loading, setLoading] = useState(false)
 
   async function handleDone() {
+    if (loading) return
+    setLoading(true)
     await markWelcomeSeen()
     navigate('/onboarding', { replace: true })
   }
@@ -36,9 +40,10 @@ export function WelcomePage() {
       <footer className="px-8 pb-10 max-w-md mx-auto w-full">
         <button
           onClick={handleDone}
-          className="w-full py-4 bg-gradient-to-r from-primary to-primary-container text-on-primary font-semibold rounded-xl shadow-lg active:scale-[0.98] transition-all"
+          disabled={loading}
+          className="w-full py-4 bg-gradient-to-r from-primary to-primary-container text-on-primary font-semibold rounded-xl shadow-lg active:scale-[0.98] transition-all disabled:opacity-50"
         >
-          Начать
+          {loading ? 'Загрузка...' : 'Начать'}
         </button>
       </footer>
     </div>

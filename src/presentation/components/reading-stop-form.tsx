@@ -59,6 +59,7 @@ export function ReadingStopForm({ bookTitle, sessionMs, lastPage, totalPages, on
   const [finishRating, setFinishRating] = useState('')
   const [finishMonth] = useState(new Date().getMonth() + 1)
   const [finishYear] = useState(new Date().getFullYear())
+  const [loading, setLoading] = useState(false)
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault()
@@ -69,12 +70,17 @@ export function ReadingStopForm({ bookTitle, sessionMs, lastPage, totalPages, on
     }
     setError(null)
 
-    await onStop(page, comment.trim() || null)
-    if (totalPages && page >= totalPages) {
-      await onFinishBook?.()
-      setShowBookComplete(true)
-    } else {
-      await onDismiss()
+    setLoading(true)
+    try {
+      await onStop(page, comment.trim() || null)
+      if (totalPages && page >= totalPages) {
+        await onFinishBook?.()
+        setShowBookComplete(true)
+      } else {
+        await onDismiss()
+      }
+    } finally {
+      setLoading(false)
     }
   }
 
@@ -110,13 +116,19 @@ export function ReadingStopForm({ bookTitle, sessionMs, lastPage, totalPages, on
           </div>
 
           <button
+            disabled={loading}
             onClick={async () => {
-              await onRateBook?.(finishRating ? Number(finishRating) : null, finishMonth, finishYear)
-              await onDismiss()
+              setLoading(true)
+              try {
+                await onRateBook?.(finishRating ? Number(finishRating) : null, finishMonth, finishYear)
+                await onDismiss()
+              } finally {
+                setLoading(false)
+              }
             }}
-            className="px-8 py-3 bg-gradient-to-r from-primary to-primary-container text-on-primary font-semibold rounded-xl shadow-lg active:scale-[0.98] transition-all"
+            className="px-8 py-3 bg-gradient-to-r from-primary to-primary-container text-on-primary font-semibold rounded-xl shadow-lg active:scale-[0.98] transition-all disabled:opacity-50"
           >
-            Готово
+            {loading ? 'Сохраняю...' : 'Готово'}
           </button>
         </div>
       </section>
@@ -172,8 +184,8 @@ export function ReadingStopForm({ bookTitle, sessionMs, lastPage, totalPages, on
         </div>
 
         {/* Submit */}
-        <button type="submit" disabled={!endPage} className="w-full py-4 bg-gradient-to-r from-primary to-primary-dim text-on-primary font-bold rounded-xl shadow-lg active:scale-[0.98] transition-all duration-200 tracking-wide uppercase text-sm disabled:opacity-40">
-          Завершить
+        <button type="submit" disabled={!endPage || loading} className="w-full py-4 bg-gradient-to-r from-primary to-primary-dim text-on-primary font-bold rounded-xl shadow-lg active:scale-[0.98] transition-all duration-200 tracking-wide uppercase text-sm disabled:opacity-40">
+          {loading ? 'Сохраняю...' : 'Завершить'}
         </button>
       </form>
     </section>

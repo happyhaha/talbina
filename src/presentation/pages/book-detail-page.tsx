@@ -75,6 +75,8 @@ export function BookDetailPage() {
   const [showEdit, setShowEdit] = useState(false)
   const [expandedDates, setExpandedDates] = useState<Set<string>>(new Set())
 
+  const [saving, setSaving] = useState(false)
+
   // Edit form state
   const [editTitle, setEditTitle] = useState('')
   const [editAuthor, setEditAuthor] = useState('')
@@ -124,18 +126,23 @@ export function BookDetailPage() {
 
   async function handleSaveEdit(e: FormEvent) {
     e.preventDefault()
-    if (!bookId) return
-    await updateBookFields(bookId, {
-      title: editTitle.trim() || undefined,
-      author: editAuthor.trim() || undefined,
-      rating: editRating ? Number(editRating) : null,
-      readMonth: editMonth ? Number(editMonth) : undefined,
-      readYear: editYear ? Number(editYear) : undefined,
-      coverUrl: editCoverUrl.trim() || null,
-      note: editNote.trim() || null,
-      totalPages: editTotalPages ? Number(editTotalPages) : null,
-    })
-    setShowEdit(false)
+    if (!bookId || saving) return
+    setSaving(true)
+    try {
+      await updateBookFields(bookId, {
+        title: editTitle.trim() || undefined,
+        author: editAuthor.trim() || undefined,
+        rating: editRating ? Number(editRating) : null,
+        readMonth: editMonth ? Number(editMonth) : undefined,
+        readYear: editYear ? Number(editYear) : undefined,
+        coverUrl: editCoverUrl.trim() || null,
+        note: editNote.trim() || null,
+        totalPages: editTotalPages ? Number(editTotalPages) : null,
+      })
+      setShowEdit(false)
+    } finally {
+      setSaving(false)
+    }
   }
 
   function handleStartReading() {
@@ -211,13 +218,19 @@ export function BookDetailPage() {
                 <span className="material-symbols-outlined text-base">edit</span>
               </button>
               <button
+                disabled={saving}
                 onClick={async () => {
                   if (confirm('Удалить книгу?')) {
-                    await deleteBook(book.id)
-                    navigate(-1)
+                    setSaving(true)
+                    try {
+                      await deleteBook(book.id)
+                      navigate(-1)
+                    } finally {
+                      setSaving(false)
+                    }
                   }
                 }}
-                className="w-8 h-8 rounded-lg bg-surface-container-low flex items-center justify-center text-red-400 hover:bg-red-50 active:scale-95 transition-all"
+                className="w-8 h-8 rounded-lg bg-surface-container-low flex items-center justify-center text-red-400 hover:bg-red-50 active:scale-95 transition-all disabled:opacity-50"
               >
                 <span className="material-symbols-outlined text-base">delete</span>
               </button>
@@ -552,9 +565,10 @@ export function BookDetailPage() {
                 </button>
                 <button
                   type="submit"
-                  className="flex-1 py-3 rounded-xl bg-primary text-on-primary text-sm font-semibold hover:opacity-90 active:scale-[0.98] transition-all"
+                  disabled={saving}
+                  className="flex-1 py-3 rounded-xl bg-primary text-on-primary text-sm font-semibold hover:opacity-90 active:scale-[0.98] transition-all disabled:opacity-50"
                 >
-                  Сохранить
+                  {saving ? 'Сохраняю...' : 'Сохранить'}
                 </button>
               </div>
             </form>

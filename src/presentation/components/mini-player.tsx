@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useReadingTimer } from '@/presentation/providers/reading-timer-provider'
 import { ReadingStopForm } from '@/presentation/components/reading-stop-form'
 
@@ -29,6 +30,8 @@ export function MiniPlayer() {
     handleStopFormDismiss,
   } = useReadingTimer()
 
+  const [busy, setBusy] = useState(false)
+
   if (!isRunning && !showStopForm) return null
 
   return (
@@ -57,8 +60,9 @@ export function MiniPlayer() {
 
             {/* Pause/Resume button */}
             <button
-              onClick={isPaused ? resumeReading : pauseReading}
-              className="w-9 h-9 rounded-full bg-on-primary/20 flex items-center justify-center shrink-0 active:scale-90 transition-all"
+              disabled={busy}
+              onClick={async () => { setBusy(true); try { await (isPaused ? resumeReading : pauseReading)() } finally { setBusy(false) } }}
+              className="w-9 h-9 rounded-full bg-on-primary/20 flex items-center justify-center shrink-0 active:scale-90 transition-all disabled:opacity-50"
             >
               <span className="material-symbols-outlined text-on-primary text-lg" style={{ fontVariationSettings: "'FILL' 1" }}>
                 {isPaused ? 'play_arrow' : 'pause'}
@@ -67,8 +71,9 @@ export function MiniPlayer() {
 
             {/* Stop button */}
             <button
-              onClick={stopReading}
-              className="w-9 h-9 rounded-full bg-on-primary/20 flex items-center justify-center shrink-0 active:scale-90 transition-all"
+              disabled={busy}
+              onClick={async () => { setBusy(true); try { await stopReading() } finally { setBusy(false) } }}
+              className="w-9 h-9 rounded-full bg-on-primary/20 flex items-center justify-center shrink-0 active:scale-90 transition-all disabled:opacity-50"
             >
               <span className="material-symbols-outlined text-on-primary text-lg" style={{ fontVariationSettings: "'FILL' 1" }}>stop</span>
             </button>

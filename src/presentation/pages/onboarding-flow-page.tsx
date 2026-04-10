@@ -23,6 +23,7 @@ export function OnboardingFlowPage() {
 
   // Add reading form state
   const [readingTitle, setReadingTitle] = useState('')
+  const [saving, setSaving] = useState(false)
 
   // Edit book state
   const [editBookId, setEditBookId] = useState<string | null>(null)
@@ -40,23 +41,33 @@ export function OnboardingFlowPage() {
   const addedBooks = books.filter((b) => addedBookIds.includes(b.id))
 
   async function handleAddFinished() {
-    if (!finishedTitle.trim()) return
-    const id = await createFinishedBook({
-      title: finishedTitle.trim(),
-      author: finishedAuthor.trim() || undefined,
-      readMonth: currentMonth,
-      readYear: currentYear,
-    })
-    if (id) setAddedBookIds((prev) => [...prev, id])
-    setFinishedTitle('')
-    setFinishedAuthor('')
+    if (!finishedTitle.trim() || saving) return
+    setSaving(true)
+    try {
+      const id = await createFinishedBook({
+        title: finishedTitle.trim(),
+        author: finishedAuthor.trim() || undefined,
+        readMonth: currentMonth,
+        readYear: currentYear,
+      })
+      if (id) setAddedBookIds((prev) => [...prev, id])
+      setFinishedTitle('')
+      setFinishedAuthor('')
+    } finally {
+      setSaving(false)
+    }
   }
 
   async function handleAddReading() {
-    if (!readingTitle.trim()) return
-    const id = await createBook(readingTitle.trim())
-    if (id) setAddedBookIds((prev) => [...prev, id])
-    setReadingTitle('')
+    if (!readingTitle.trim() || saving) return
+    setSaving(true)
+    try {
+      const id = await createBook(readingTitle.trim())
+      if (id) setAddedBookIds((prev) => [...prev, id])
+      setReadingTitle('')
+    } finally {
+      setSaving(false)
+    }
   }
 
   function handleGoToBookList() {
@@ -77,16 +88,21 @@ export function OnboardingFlowPage() {
   }
 
   async function handleSaveBook() {
-    if (!editBookId) return
-    await updateBookFields(editBookId, {
-      author: editAuthor.trim() || undefined,
-      rating: editRating ? Number(editRating) : null,
-      readMonth: editMonth ? Number(editMonth) : undefined,
-      readYear: editYear ? Number(editYear) : undefined,
-      coverUrl: editCoverUrl.trim() || null,
-      note: editNote.trim() || null,
-    })
-    navigate('/', { replace: true })
+    if (!editBookId || saving) return
+    setSaving(true)
+    try {
+      await updateBookFields(editBookId, {
+        author: editAuthor.trim() || undefined,
+        rating: editRating ? Number(editRating) : null,
+        readMonth: editMonth ? Number(editMonth) : undefined,
+        readYear: editYear ? Number(editYear) : undefined,
+        coverUrl: editCoverUrl.trim() || null,
+        note: editNote.trim() || null,
+      })
+      navigate('/', { replace: true })
+    } finally {
+      setSaving(false)
+    }
   }
 
   if (step === 'choose') {
@@ -152,10 +168,10 @@ export function OnboardingFlowPage() {
           />
           <button
             onClick={handleAddFinished}
-            disabled={!finishedTitle.trim()}
+            disabled={!finishedTitle.trim() || saving}
             className="w-full bg-gradient-to-br from-primary to-primary-container text-on-primary font-semibold py-3 rounded-lg active:scale-[0.98] transition-all disabled:opacity-40"
           >
-            Добавить
+            {saving ? 'Добавляю...' : 'Добавить'}
           </button>
         </div>
 
@@ -201,10 +217,10 @@ export function OnboardingFlowPage() {
           />
           <button
             onClick={handleAddReading}
-            disabled={!readingTitle.trim()}
+            disabled={!readingTitle.trim() || saving}
             className="w-full bg-gradient-to-br from-primary to-primary-container text-on-primary font-semibold py-3 rounded-lg active:scale-[0.98] transition-all disabled:opacity-40"
           >
-            Добавить
+            {saving ? 'Добавляю...' : 'Добавить'}
           </button>
         </div>
 
@@ -360,9 +376,10 @@ export function OnboardingFlowPage() {
 
         <button
           onClick={handleSaveBook}
-          className="w-full mt-8 bg-gradient-to-br from-primary to-primary-container text-on-primary font-semibold py-4 rounded-lg shadow-lg shadow-primary/20 active:scale-95 transition-all"
+          disabled={saving}
+          className="w-full mt-8 bg-gradient-to-br from-primary to-primary-container text-on-primary font-semibold py-4 rounded-lg shadow-lg shadow-primary/20 active:scale-95 transition-all disabled:opacity-50"
         >
-          Сохранить
+          {saving ? 'Сохраняю...' : 'Сохранить'}
         </button>
       </main>
     )
