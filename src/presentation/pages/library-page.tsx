@@ -113,7 +113,7 @@ function AddBookForm({ onAdd, onCancel }: {
           placeholder="Название *"
           value={title}
           onChange={(e) => setTitle(e.target.value)}
-          className="w-full px-3 py-2.5 rounded-lg bg-surface-container-low border border-outline-variant/30 text-sm text-on-surface placeholder:text-on-surface-variant/50 focus:outline-none focus:border-primary/50"
+          className="w-full px-3 py-2.5 rounded-lg bg-surface-container-low border border-outline-variant/30 text-base text-on-surface placeholder:text-on-surface-variant/50 focus:outline-none focus:border-primary/50"
           autoFocus
         />
         <input
@@ -121,7 +121,7 @@ function AddBookForm({ onAdd, onCancel }: {
           placeholder="Автор (необязательно)"
           value={author}
           onChange={(e) => setAuthor(e.target.value)}
-          className="w-full px-3 py-2.5 rounded-lg bg-surface-container-low border border-outline-variant/30 text-sm text-on-surface placeholder:text-on-surface-variant/50 focus:outline-none focus:border-primary/50"
+          className="w-full px-3 py-2.5 rounded-lg bg-surface-container-low border border-outline-variant/30 text-base text-on-surface placeholder:text-on-surface-variant/50 focus:outline-none focus:border-primary/50"
         />
       </div>
       <div className="flex gap-2 pt-1">
