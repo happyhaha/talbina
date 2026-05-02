@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, createContext, useContext } from 'react'
 import { useAuth } from './use-auth'
-import { supabase } from '@/infrastructure/supabase/client'
+import { useRepositories } from '@/presentation/providers/app-provider'
+import { UserSettingsData } from '@/domain/types'
 
 interface UserSettingsContextValue {
   welcomeSeen: boolean | null
@@ -15,41 +16,67 @@ const UserSettingsContext = createContext<UserSettingsContextValue | null>(null)
 
 export function UserSettingsProvider({ children }: { children: React.ReactNode }) {
   const { user } = useAuth()
+  const { userSettingsRepo } = useRepositories()
   const [welcomeSeen, setWelcomeSeen] = useState<boolean | null>(null)
   const [dismissedHints, setDismissedHints] = useState<string[]>([])
+  const [createdAt, setCreatedAt] = useState<Date | null>(null)
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
     if (!user) { setLoading(false); return }
-
-    supabase
-      .from('user_settings')
-      .select('welcome_seen, dismissed_hints')
-      .eq('user_id', user.id)
-      .maybeSingle()
-      .then(({ data }) => {
-        setWelcomeSeen(data?.welcome_seen ?? false)
-        setDismissedHints(data?.dismissed_hints ?? [])
-        setLoading(false)
-      })
-  }, [user])
+    let cancelled = false
+    void userSettingsRepo.get(user.id).then((settings) => {
+      if (cancelled) return
+      if (settings) {
+        setWelcomeSeen(settings.welcomeSeen)
+        setDismissedHints(settings.dismissedHints)
+        setCreatedAt(settings.createdAt)
+      } else {
+        setWelcomeSeen(false)
+        setDismissedHints([])
+        setCreatedAt(null)
+      }
+      setLoading(false)
+    }).catch(() => {
+      if (cancelled) return
+      setWelcomeSeen(false)
+      setDismissedHints([])
+      setLoading(false)
+    })
+    return () => { cancelled = true }
+  }, [user, userSettingsRepo])
 
   const markWelcomeSeen = useCallback(async () => {
     if (!user) return
-    await supabase.from('user_settings').upsert({ user_id: user.id, welcome_seen: true })
+    const now = new Date()
+    const settings: UserSettingsData = {
+      userId: user.id,
+      welcomeSeen: true,
+      dismissedHints,
+      createdAt: createdAt ?? now,
+      updatedAt: now,
+    }
     setWelcomeSeen(true)
-  }, [user])
+    if (!createdAt) setCreatedAt(now)
+    await userSettingsRepo.save(settings)
+  }, [user, dismissedHints, createdAt, userSettingsRepo])
 
   const dismissHint = useCallback(async (hintId: string) => {
     if (!user) return
+    if (dismissedHints.includes(hintId)) return
+    const now = new Date()
     const updated = [...dismissedHints, hintId]
+    const settings: UserSettingsData = {
+      userId: user.id,
+      welcomeSeen: welcomeSeen ?? true,
+      dismissedHints: updated,
+      createdAt: createdAt ?? now,
+      updatedAt: now,
+    }
     setDismissedHints(updated)
-    await supabase.from('user_settings').upsert({
-      user_id: user.id,
-      welcome_seen: welcomeSeen ?? true,
-      dismissed_hints: updated,
-    })
-  }, [user, dismissedHints, welcomeSeen])
+    if (!createdAt) setCreatedAt(now)
+    await userSettingsRepo.save(settings)
+  }, [user, dismissedHints, welcomeSeen, createdAt, userSettingsRepo])
 
   const isHintDismissed = useCallback((hintId: string) => {
     return dismissedHints.includes(hintId)

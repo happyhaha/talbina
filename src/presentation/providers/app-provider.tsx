@@ -2,9 +2,11 @@ import { createContext, useContext, useEffect, useState } from 'react'
 import { SupabaseActivityRepository } from '@/infrastructure/supabase/supabase-activity-repository'
 import { SupabaseSessionRepository } from '@/infrastructure/supabase/supabase-session-repository'
 import { SupabaseBookRepository } from '@/infrastructure/supabase/supabase-book-repository'
+import { SupabaseUserSettingsRepository } from '@/infrastructure/supabase/supabase-user-settings-repository'
 import { OfflineActivityRepository } from '@/infrastructure/offline/offline-activity-repository'
 import { OfflineSessionRepository } from '@/infrastructure/offline/offline-session-repository'
 import { OfflineBookRepository } from '@/infrastructure/offline/offline-book-repository'
+import { OfflineUserSettingsRepository } from '@/infrastructure/offline/offline-user-settings-repository'
 import { LocalStore } from '@/infrastructure/local/local-store'
 import { SyncWorker } from '@/infrastructure/sync/sync-worker'
 import { ConnectionMonitor } from '@/infrastructure/sync/connection-monitor'
@@ -13,18 +15,21 @@ import { bootstrapPull } from '@/infrastructure/sync/bootstrap-pull'
 import { ActivityRepository } from '@/application/ports/activity-repository'
 import { SessionRepository } from '@/application/ports/session-repository'
 import { BookRepository } from '@/application/ports/book-repository'
+import { UserSettingsRepository } from '@/application/ports/user-settings-repository'
 import { useAuth } from '@/presentation/providers/auth-provider'
 
 interface RemoteRepositories {
   sessionRepo: SessionRepository
   bookRepo: BookRepository
   activityRepo: ActivityRepository
+  userSettingsRepo: UserSettingsRepository
 }
 
 interface Repositories {
   activityRepo: ActivityRepository
   sessionRepo: SessionRepository
   bookRepo: BookRepository
+  userSettingsRepo: UserSettingsRepository
   syncWorker: SyncWorker
   localStore: LocalStore
   connectionMonitor: ConnectionMonitor
@@ -50,11 +55,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       const supabaseSession = new SupabaseSessionRepository()
       const supabaseBook = new SupabaseBookRepository()
       const supabaseActivity = new SupabaseActivityRepository()
+      const supabaseUserSettings = new SupabaseUserSettingsRepository()
 
       const dispatchers = createDispatchers({
         sessionRepo: supabaseSession,
         bookRepo: supabaseBook,
         activityRepo: supabaseActivity,
+        userSettingsRepo: supabaseUserSettings,
       })
       const syncWorker = new SyncWorker(store, dispatchers)
 
@@ -71,6 +78,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       const offlineSession = new OfflineSessionRepository(store, syncWorker)
       const offlineBook = new OfflineBookRepository(store, syncWorker)
       const offlineActivity = new OfflineActivityRepository(store, syncWorker)
+      const offlineUserSettings = new OfflineUserSettingsRepository(store, syncWorker)
 
       cleanup = () => {
         clearInterval(interval)
@@ -88,6 +96,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         sessionRepo: offlineSession,
         bookRepo: offlineBook,
         activityRepo: offlineActivity,
+        userSettingsRepo: offlineUserSettings,
         syncWorker,
         localStore: store,
         connectionMonitor: monitor,
@@ -95,6 +104,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           sessionRepo: supabaseSession,
           bookRepo: supabaseBook,
           activityRepo: supabaseActivity,
+          userSettingsRepo: supabaseUserSettings,
         },
       })
     }
