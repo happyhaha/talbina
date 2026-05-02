@@ -16,7 +16,7 @@ const UserSettingsContext = createContext<UserSettingsContextValue | null>(null)
 
 export function UserSettingsProvider({ children }: { children: React.ReactNode }) {
   const { user } = useAuth()
-  const { userSettingsRepo } = useRepositories()
+  const { userSettingsRepo, remoteRepos, localStore, connectionMonitor } = useRepositories()
   const [welcomeSeen, setWelcomeSeen] = useState<boolean | null>(null)
   const [dismissedHints, setDismissedHints] = useState<string[]>([])
   const [createdAt, setCreatedAt] = useState<Date | null>(null)
@@ -25,7 +25,8 @@ export function UserSettingsProvider({ children }: { children: React.ReactNode }
   useEffect(() => {
     if (!user) { setLoading(false); return }
     let cancelled = false
-    void userSettingsRepo.get(user.id).then((settings) => {
+
+    const apply = (settings: UserSettingsData | null) => {
       if (cancelled) return
       if (settings) {
         setWelcomeSeen(settings.welcomeSeen)
@@ -37,14 +38,34 @@ export function UserSettingsProvider({ children }: { children: React.ReactNode }
         setCreatedAt(null)
       }
       setLoading(false)
-    }).catch(() => {
+    }
+
+    const load = async () => {
+      const local = await userSettingsRepo.get(user.id)
       if (cancelled) return
-      setWelcomeSeen(false)
-      setDismissedHints([])
-      setLoading(false)
-    })
+      if (local) {
+        apply(local)
+        return
+      }
+      if (!connectionMonitor.isOnline()) {
+        apply(null)
+        return
+      }
+      try {
+        const remote = await remoteRepos.userSettingsRepo.get(user.id)
+        if (cancelled) return
+        if (remote) {
+          await localStore.put('user_settings', remote)
+        }
+        apply(remote)
+      } catch {
+        apply(null)
+      }
+    }
+
+    void load()
     return () => { cancelled = true }
-  }, [user, userSettingsRepo])
+  }, [user, userSettingsRepo, remoteRepos, localStore, connectionMonitor])
 
   const markWelcomeSeen = useCallback(async () => {
     if (!user) return
