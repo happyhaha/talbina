@@ -4,7 +4,7 @@ import { SessionRepository } from '@/application/ports/session-repository'
 import { SessionData } from '@/domain/types'
 
 function makeActiveSession(): SessionData {
-  return { id: 'session-1', userId: 'user-1', activityId: 'act-1', startedAt: new Date('2026-04-05T10:00:00Z'), stoppedAt: null, durationMs: null, pausedAt: null, totalPausedMs: 0, date: '2026-04-05' }
+  return { id: 'session-1', userId: 'user-1', activityId: 'act-1', startedAt: new Date('2026-04-05T10:00:00Z'), stoppedAt: null, durationMs: null, pausedAt: null, totalPausedMs: 0, date: '2026-04-05', updatedAt: new Date('2026-04-05T10:00:00Z') }
 }
 
 function mockSessionRepo(activeSession: SessionData | null = null): SessionRepository {

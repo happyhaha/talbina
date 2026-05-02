@@ -3,7 +3,7 @@ import { calculateTotalTime } from '@/domain/services/total-time-calculator'
 import { SessionData } from '@/domain/types'
 
 function makeSession(durationMs: number): SessionData {
-  return { id: crypto.randomUUID(), userId: 'user-1', activityId: 'act-1', startedAt: new Date(), stoppedAt: new Date(), durationMs, date: '2026-04-05' }
+  return { id: crypto.randomUUID(), userId: 'user-1', activityId: 'act-1', startedAt: new Date(), stoppedAt: new Date(), durationMs, pausedAt: null, totalPausedMs: 0, date: '2026-04-05', updatedAt: new Date() }
 }
 
 describe('TotalTimeCalculator', () => {

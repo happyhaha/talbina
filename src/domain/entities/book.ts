@@ -38,6 +38,7 @@ export function createBook(input: CreateBookInput): BookData {
 
   const initialPage = input.initialPage ?? 0
   const isAlreadyFinished = input.totalPages != null && initialPage >= input.totalPages
+  const now = new Date()
 
   return {
     id: crypto.randomUUID(),
@@ -48,12 +49,13 @@ export function createBook(input: CreateBookInput): BookData {
     initialPage,
     coverUrl: null,
     status: isAlreadyFinished ? 'finished' : 'reading',
-    createdAt: new Date(),
-    finishedAt: isAlreadyFinished ? new Date() : null,
+    createdAt: now,
+    finishedAt: isAlreadyFinished ? now : null,
     rating: null,
     readMonth: null,
     readYear: null,
     note: null,
+    updatedAt: now,
   }
 }
 
@@ -61,6 +63,8 @@ export function createFinishedBook(input: CreateFinishedBookInput): BookData {
   if (!input.title.trim()) {
     throw new Error('Название книги не может быть пустым')
   }
+
+  const now = new Date()
 
   return {
     id: crypto.randomUUID(),
@@ -71,12 +75,13 @@ export function createFinishedBook(input: CreateFinishedBookInput): BookData {
     initialPage: 0,
     coverUrl: input.coverUrl ?? null,
     status: 'finished',
-    createdAt: new Date(),
-    finishedAt: new Date(),
+    createdAt: now,
+    finishedAt: now,
     rating: input.rating ?? null,
     readMonth: input.readMonth,
     readYear: input.readYear,
     note: input.note ?? null,
+    updatedAt: now,
   }
 }
 
@@ -91,6 +96,7 @@ export function updateBook(book: BookData, input: UpdateBookInput): BookData {
     ...(input.readMonth !== undefined ? { readMonth: input.readMonth } : {}),
     ...(input.readYear !== undefined ? { readYear: input.readYear } : {}),
     ...(input.note !== undefined ? { note: input.note } : {}),
+    updatedAt: new Date(),
   }
 }
 
@@ -99,9 +105,12 @@ export function finishBook(book: BookData): BookData {
     throw new Error('Книга уже прочитана')
   }
 
+  const now = new Date()
+
   return {
     ...book,
     status: 'finished',
-    finishedAt: new Date(),
+    finishedAt: now,
+    updatedAt: now,
   }
 }

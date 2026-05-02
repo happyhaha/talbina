@@ -13,6 +13,7 @@ function toData(row: any): BookData {
     readMonth: row.read_month ?? null,
     readYear: row.read_year ?? null,
     note: row.note ?? null,
+    updatedAt: new Date(row.updated_at),
   }
 }
 
@@ -27,6 +28,7 @@ function toRow(data: BookData) {
     read_month: data.readMonth ?? null,
     read_year: data.readYear ?? null,
     note: data.note ?? null,
+    updated_at: data.updatedAt.toISOString(),
   }
 }
 
@@ -68,7 +70,7 @@ export class SupabaseBookRepository implements BookRepository {
   }
 
   async updateCoverUrl(bookId: string, coverUrl: string): Promise<void> {
-    const { error } = await supabase.from('books').update({ cover_url: coverUrl }).eq('id', bookId)
+    const { error } = await supabase.from('books').update({ cover_url: coverUrl, updated_at: new Date().toISOString() }).eq('id', bookId)
     if (error) throw error
   }
 }

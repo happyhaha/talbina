@@ -24,6 +24,7 @@ function makeStoppedSession(overrides: Partial<SessionData> & { userId: string; 
     pausedAt: null,
     totalPausedMs: 0,
     date: overrides.date ?? now.toISOString().slice(0, 10),
+    updatedAt: overrides.updatedAt ?? now,
   }
 }
 

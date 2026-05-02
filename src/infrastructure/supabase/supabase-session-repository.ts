@@ -9,6 +9,7 @@ function toData(row: any): SessionData {
     durationMs: row.duration_ms, date: row.date,
     pausedAt: row.paused_at ? new Date(row.paused_at) : null,
     totalPausedMs: row.total_paused_ms ?? 0,
+    updatedAt: new Date(row.updated_at),
   }
 }
 
@@ -19,6 +20,7 @@ function toRow(data: SessionData) {
     duration_ms: data.durationMs, date: data.date,
     paused_at: data.pausedAt?.toISOString() ?? null,
     total_paused_ms: data.totalPausedMs,
+    updated_at: data.updatedAt.toISOString(),
   }
 }
 
@@ -56,6 +58,7 @@ export class SupabaseSessionRepository implements SessionRepository {
     const { error } = await supabase.from('reading_details').upsert({
       session_id: details.sessionId, book_id: details.bookId,
       start_page: details.startPage, end_page: details.endPage, comment: details.comment,
+      updated_at: details.updatedAt.toISOString(),
     })
     if (error) throw error
   }
@@ -64,7 +67,10 @@ export class SupabaseSessionRepository implements SessionRepository {
     const { data, error } = await supabase.from('reading_details').select('*').eq('session_id', sessionId).maybeSingle()
     if (error) throw error
     if (!data) return null
-    return { sessionId: data.session_id, bookId: data.book_id, startPage: data.start_page, endPage: data.end_page, comment: data.comment }
+    return {
+      sessionId: data.session_id, bookId: data.book_id, startPage: data.start_page, endPage: data.end_page, comment: data.comment,
+      updatedAt: new Date(data.updated_at),
+    }
   }
 
   async delete(sessionId: SessionId): Promise<void> {
@@ -80,6 +86,7 @@ export class SupabaseSessionRepository implements SessionRepository {
     if (error) throw error
     return (data ?? []).map((row) => ({
       sessionId: row.session_id, bookId: row.book_id, startPage: row.start_page, endPage: row.end_page, comment: row.comment,
+      updatedAt: new Date(row.updated_at),
     }))
   }
 }

@@ -22,20 +22,22 @@ export function createSession(input: CreateSessionInput): SessionData {
     pausedAt: null,
     totalPausedMs: 0,
     date: formatDate(now),
+    updatedAt: now,
   }
 }
 
 export function pauseSession(session: SessionData): SessionData {
   if (session.stoppedAt !== null) throw new Error('Сессия уже завершена')
   if (session.pausedAt !== null) throw new Error('Сессия уже на паузе')
-  return { ...session, pausedAt: new Date() }
+  const now = new Date()
+  return { ...session, pausedAt: now, updatedAt: now }
 }
 
 export function resumeSession(session: SessionData): SessionData {
   if (session.pausedAt === null) throw new Error('Сессия не на паузе')
   const now = new Date()
   const pauseDuration = now.getTime() - session.pausedAt.getTime()
-  return { ...session, pausedAt: null, totalPausedMs: session.totalPausedMs + pauseDuration }
+  return { ...session, pausedAt: null, totalPausedMs: session.totalPausedMs + pauseDuration, updatedAt: now }
 }
 
 export function stopSession(session: SessionData): SessionData {
@@ -57,6 +59,7 @@ export function stopSession(session: SessionData): SessionData {
     durationMs,
     pausedAt: null,
     totalPausedMs,
+    updatedAt: now,
   }
 }
 

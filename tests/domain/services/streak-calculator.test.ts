@@ -10,7 +10,10 @@ function makeSession(date: string, activityId: string = 'act-1'): SessionData {
     startedAt: new Date(`${date}T10:00:00Z`),
     stoppedAt: new Date(`${date}T11:00:00Z`),
     durationMs: 3600000,
+    pausedAt: null,
+    totalPausedMs: 0,
     date,
+    updatedAt: new Date(`${date}T11:00:00Z`),
   }
 }
 

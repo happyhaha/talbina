@@ -15,6 +15,7 @@ export interface ActivityData {
   isSystem: boolean
   createdAt: Date
   archivedAt: Date | null
+  updatedAt: Date
 }
 
 export interface SessionData {
@@ -27,6 +28,7 @@ export interface SessionData {
   pausedAt: Date | null
   totalPausedMs: number
   date: string // YYYY-MM-DD
+  updatedAt: Date
 }
 
 export interface ReadingDetailsData {
@@ -35,6 +37,7 @@ export interface ReadingDetailsData {
   startPage: number
   endPage: number | null
   comment: string | null
+  updatedAt: Date
 }
 
 export type BookStatus = 'reading' | 'finished'
@@ -54,6 +57,7 @@ export interface BookData {
   readMonth: number | null
   readYear: number | null
   note: string | null
+  updatedAt: Date
 }
 
 export interface StreakResult {

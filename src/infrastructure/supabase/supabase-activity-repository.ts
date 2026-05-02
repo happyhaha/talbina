@@ -8,6 +8,7 @@ function toData(row: any): ActivityData {
     color: row.color ?? null, type: row.type, isSystem: row.is_system,
     createdAt: new Date(row.created_at),
     archivedAt: row.archived_at ? new Date(row.archived_at) : null,
+    updatedAt: new Date(row.updated_at),
   }
 }
 
@@ -17,6 +18,7 @@ function toRow(data: ActivityData) {
     color: data.color, type: data.type, is_system: data.isSystem,
     created_at: data.createdAt.toISOString(),
     archived_at: data.archivedAt?.toISOString() ?? null,
+    updated_at: data.updatedAt.toISOString(),
   }
 }
 
@@ -44,12 +46,13 @@ export class SupabaseActivityRepository implements ActivityRepository {
   }
 
   async archive(id: ActivityId): Promise<void> {
-    const { error } = await supabase.from('activities').update({ archived_at: new Date().toISOString() }).eq('id', id)
+    const now = new Date().toISOString()
+    const { error } = await supabase.from('activities').update({ archived_at: now, updated_at: now }).eq('id', id)
     if (error) throw error
   }
 
   async unarchive(id: ActivityId): Promise<void> {
-    const { error } = await supabase.from('activities').update({ archived_at: null }).eq('id', id)
+    const { error } = await supabase.from('activities').update({ archived_at: null, updated_at: new Date().toISOString() }).eq('id', id)
     if (error) throw error
   }
 }

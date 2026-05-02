@@ -29,6 +29,8 @@ export function createCustomActivity(input: CreateCustomActivityInput): Activity
     throw new Error(`Название "${input.name}" совпадает с системным занятием`)
   }
 
+  const now = new Date()
+
   return {
     id: crypto.randomUUID(),
     userId: input.userId,
@@ -37,8 +39,9 @@ export function createCustomActivity(input: CreateCustomActivityInput): Activity
     color: nextColor(),
     type: 'basic',
     isSystem: false,
-    createdAt: new Date(),
+    createdAt: now,
     archivedAt: null,
+    updatedAt: now,
   }
 }
 
@@ -50,6 +53,8 @@ interface CreateSystemActivityInput {
 }
 
 export function createSystemActivity(input: CreateSystemActivityInput): ActivityData {
+  const now = new Date()
+
   return {
     id: crypto.randomUUID(),
     userId: input.userId,
@@ -58,7 +63,8 @@ export function createSystemActivity(input: CreateSystemActivityInput): Activity
     color: nextColor(),
     type: input.type,
     isSystem: true,
-    createdAt: new Date(),
+    createdAt: now,
     archivedAt: null,
+    updatedAt: now,
   }
 }

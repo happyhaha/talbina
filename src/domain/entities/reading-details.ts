@@ -22,5 +22,6 @@ export function createReadingDetails(input: CreateReadingDetailsInput): ReadingD
     startPage: input.startPage,
     endPage: input.endPage,
     comment: input.comment?.trim() ?? null,
+    updatedAt: new Date(),
   }
 }

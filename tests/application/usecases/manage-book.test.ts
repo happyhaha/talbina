@@ -30,6 +30,7 @@ describe('ManageBook', () => {
       totalPages: null, initialPage: 0, coverUrl: null, status: 'reading',
       createdAt: new Date(), finishedAt: null,
       rating: null, readMonth: null, readYear: null, note: null,
+      updatedAt: new Date(),
     }
     const repo = mockBookRepo()
     vi.mocked(repo.getById).mockResolvedValue(book)
@@ -63,6 +64,7 @@ describe('updateBookUseCase', () => {
       totalPages: null, initialPage: 0, coverUrl: null, status: 'finished',
       rating: null, readMonth: 1, readYear: 2020, note: null,
       createdAt: new Date(), finishedAt: new Date(),
+      updatedAt: new Date(),
     }
     const repo = mockBookRepo()
     vi.mocked(repo.getById).mockResolvedValue(existing)
@@ -90,6 +92,7 @@ describe('finishBookUseCase edge cases', () => {
       totalPages: null, initialPage: 0, coverUrl: null, status: 'finished',
       rating: null, readMonth: null, readYear: null, note: null,
       createdAt: new Date(), finishedAt: new Date(),
+      updatedAt: new Date(),
     }
     const repo = mockBookRepo()
     vi.mocked(repo.getById).mockResolvedValue(finished)
