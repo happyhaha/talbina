@@ -65,3 +65,11 @@ export interface StreakResult {
   currentStreak: number
   longestStreak: number
 }
+
+export interface UserSettingsData {
+  userId: UserId
+  welcomeSeen: boolean
+  dismissedHints: string[]
+  createdAt: Date
+  updatedAt: Date
+}
