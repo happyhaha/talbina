@@ -9,9 +9,11 @@ import { LocalStore } from '@/infrastructure/local/local-store'
 import { SyncWorker } from '@/infrastructure/sync/sync-worker'
 import { ConnectionMonitor } from '@/infrastructure/sync/connection-monitor'
 import { createDispatchers } from '@/infrastructure/sync/dispatchers'
+import { bootstrapPull } from '@/infrastructure/sync/bootstrap-pull'
 import { ActivityRepository } from '@/application/ports/activity-repository'
 import { SessionRepository } from '@/application/ports/session-repository'
 import { BookRepository } from '@/application/ports/book-repository'
+import { useAuth } from '@/presentation/providers/auth-provider'
 
 interface RemoteRepositories {
   sessionRepo: SessionRepository
@@ -35,6 +37,7 @@ const FLUSH_INTERVAL_MS = 30_000
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
   const [repos, setRepos] = useState<Repositories | null>(null)
+  const { user } = useAuth()
 
   useEffect(() => {
     let cancelled = false
@@ -101,6 +104,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       cleanup?.()
     }
   }, [])
+
+  useEffect(() => {
+    if (!user || !repos) return
+    bootstrapPull(repos.localStore, repos.remoteRepos, user.id).catch((err) => {
+      console.error('Bootstrap pull failed:', err)
+    })
+  }, [user, repos])
 
   if (!repos) return null
   return <RepoContext.Provider value={repos}>{children}</RepoContext.Provider>
