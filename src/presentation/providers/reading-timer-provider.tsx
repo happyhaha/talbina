@@ -102,6 +102,7 @@ export function ReadingTimerProvider({ children }: { children: React.ReactNode }
         startPage: lastStartPage,
         endPage,
         comment,
+        updatedAt: new Date(),
       })
     }
   }, [lastSessionId, currentBookId, lastStartPage, sessionRepo])
