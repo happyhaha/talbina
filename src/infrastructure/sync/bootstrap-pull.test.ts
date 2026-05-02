@@ -25,6 +25,7 @@ describe('bootstrapPull', () => {
       books: BookData[]
       sessions: SessionData[]
       details: ReadingDetailsData[]
+      userSettings: import('@/domain/types').UserSettingsData | null
     }> = {},
   ): BootstrapRepos {
     return {
@@ -38,6 +39,10 @@ describe('bootstrapPull', () => {
         getByDateRange: vi.fn().mockResolvedValue(overrides.sessions ?? []),
         getReadingDetailsByDateRange: vi.fn().mockResolvedValue(overrides.details ?? []),
       } as unknown as BootstrapRepos['sessionRepo'],
+      userSettingsRepo: {
+        get: vi.fn().mockResolvedValue(overrides.userSettings ?? null),
+        save: vi.fn().mockResolvedValue(undefined),
+      },
     }
   }
 

@@ -1,6 +1,7 @@
 import { SessionRepository } from '@/application/ports/session-repository'
 import { BookRepository } from '@/application/ports/book-repository'
 import { ActivityRepository } from '@/application/ports/activity-repository'
+import { UserSettingsRepository } from '@/application/ports/user-settings-repository'
 import {
   SessionData,
   BookData,
@@ -9,6 +10,7 @@ import {
   BookId,
   SessionId,
   ActivityId,
+  UserSettingsData,
 } from '@/domain/types'
 import { DispatcherMap } from './sync-worker'
 
@@ -16,6 +18,7 @@ export interface SyncRepos {
   sessionRepo: SessionRepository
   bookRepo: BookRepository
   activityRepo: ActivityRepository
+  userSettingsRepo: UserSettingsRepository
 }
 
 export function createDispatchers(repos: SyncRepos): DispatcherMap {
@@ -43,5 +46,7 @@ export function createDispatchers(repos: SyncRepos): DispatcherMap {
       return repos.activityRepo.unarchive(payload.id)
     },
     'activity.delete': (p) => repos.activityRepo.delete(p as ActivityId),
+
+    'userSettings.save': (p) => repos.userSettingsRepo.save(p as UserSettingsData),
   }
 }

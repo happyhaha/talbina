@@ -31,6 +31,10 @@ function makeRepos(): SyncRepos {
       getAll: vi.fn(),
       getById: vi.fn(),
     },
+    userSettingsRepo: {
+      get: vi.fn().mockResolvedValue(null),
+      save: vi.fn().mockResolvedValue(undefined),
+    },
   }
 }
 
@@ -94,7 +98,14 @@ describe('createDispatchers', () => {
     expect(repos.activityRepo.unarchive).toHaveBeenCalledWith('a2')
   })
 
-  it('покрывает все 11 типов PendingWriteType', () => {
+  it('userSettings.save → userSettingsRepo.save', async () => {
+    const repos = makeRepos()
+    const settings = { userId: 'u1' } as any
+    await createDispatchers(repos)['userSettings.save']!(settings)
+    expect(repos.userSettingsRepo.save).toHaveBeenCalledWith(settings)
+  })
+
+  it('покрывает все 12 типов PendingWriteType', () => {
     const dispatchers = createDispatchers(makeRepos())
     const types = Object.keys(dispatchers).sort()
     expect(types).toEqual([
@@ -109,6 +120,7 @@ describe('createDispatchers', () => {
       'session.delete',
       'session.save',
       'session.saveReadingDetails',
+      'userSettings.save',
     ])
   })
 })
