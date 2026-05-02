@@ -22,7 +22,6 @@ export class SyncWorker {
       pending.sort((a, b) => a.createdAt - b.createdAt)
 
       let anyFailed = false
-      let anyProcessed = false
 
       for (const record of pending) {
         const dispatcher = this.dispatchers[record.type]
@@ -33,7 +32,6 @@ export class SyncWorker {
         try {
           await dispatcher(record.payload)
           await this.store.delete('pending_writes', record.id)
-          anyProcessed = true
         } catch (err) {
           anyFailed = true
           const updated: PendingWriteRecord = {
@@ -49,7 +47,7 @@ export class SyncWorker {
         }
       }
 
-      if (anyProcessed && !anyFailed) {
+      if (!anyFailed) {
         await this.setSyncFailed(false)
       }
     } finally {
