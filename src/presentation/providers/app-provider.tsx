@@ -76,6 +76,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         clearInterval(interval)
         unsubscribe()
         monitor.stop()
+        store.close()
       }
 
       if (cancelled) {
