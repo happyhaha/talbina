@@ -1,8 +1,14 @@
 import { DBSchema } from 'idb'
-import { ActivityData, SessionData, ReadingDetailsData, BookData } from '@/domain/types'
+import {
+  ActivityData,
+  SessionData,
+  ReadingDetailsData,
+  BookData,
+  UserSettingsData,
+} from '@/domain/types'
 
 export const DB_NAME = 'talbina'
-export const DB_VERSION = 1
+export const DB_VERSION = 2
 
 export type PendingWriteType =
   | 'session.save'
@@ -16,6 +22,7 @@ export type PendingWriteType =
   | 'activity.archive'
   | 'activity.unarchive'
   | 'activity.delete'
+  | 'userSettings.save'
 
 export interface PendingWriteRecord {
   id: string
@@ -59,5 +66,9 @@ export interface TalbinaSchema extends DBSchema {
   meta: {
     key: string
     value: MetaRecord
+  }
+  user_settings: {
+    key: string
+    value: UserSettingsData
   }
 }

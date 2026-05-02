@@ -8,6 +8,7 @@ const ALL_STORES: StoreNames<TalbinaSchema>[] = [
   'books',
   'pending_writes',
   'meta',
+  'user_settings',
 ]
 
 export class LocalStore {
@@ -15,25 +16,32 @@ export class LocalStore {
 
   async open(): Promise<void> {
     this.db = await openDB<TalbinaSchema>(DB_NAME, DB_VERSION, {
-      upgrade(db) {
-        const activities = db.createObjectStore('activities', { keyPath: 'id' })
-        activities.createIndex('by-user', 'userId')
+      upgrade(db, oldVersion) {
+        if (oldVersion < 1) {
+          const activities = db.createObjectStore('activities', { keyPath: 'id' })
+          activities.createIndex('by-user', 'userId')
 
-        const sessions = db.createObjectStore('sessions', { keyPath: 'id' })
-        sessions.createIndex('by-user', 'userId')
-        sessions.createIndex('by-activity', 'activityId')
-        sessions.createIndex('by-date', 'date')
+          const sessions = db.createObjectStore('sessions', { keyPath: 'id' })
+          sessions.createIndex('by-user', 'userId')
+          sessions.createIndex('by-activity', 'activityId')
+          sessions.createIndex('by-date', 'date')
 
-        db.createObjectStore('reading_details', { keyPath: 'sessionId' })
+          db.createObjectStore('reading_details', { keyPath: 'sessionId' })
 
-        const books = db.createObjectStore('books', { keyPath: 'id' })
-        books.createIndex('by-user', 'userId')
-        books.createIndex('by-status', 'status')
+          const books = db.createObjectStore('books', { keyPath: 'id' })
+          books.createIndex('by-user', 'userId')
+          books.createIndex('by-status', 'status')
 
-        const pendingWrites = db.createObjectStore('pending_writes', { keyPath: 'id' })
-        pendingWrites.createIndex('by-created-at', 'createdAt')
+          const pendingWrites = db.createObjectStore('pending_writes', { keyPath: 'id' })
+          pendingWrites.createIndex('by-created-at', 'createdAt')
 
-        db.createObjectStore('meta', { keyPath: 'key' })
+          db.createObjectStore('meta', { keyPath: 'key' })
+        }
+        if (oldVersion < 2) {
+          if (!db.objectStoreNames.contains('user_settings')) {
+            db.createObjectStore('user_settings', { keyPath: 'userId' })
+          }
+        }
       },
     })
   }
