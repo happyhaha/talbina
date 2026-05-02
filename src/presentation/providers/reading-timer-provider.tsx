@@ -3,6 +3,7 @@ import { useTimer } from '@/presentation/hooks/use-timer'
 import { useBooks } from '@/presentation/hooks/use-books'
 import { useActivities } from '@/presentation/hooks/use-activities'
 import { useRepositories } from '@/presentation/providers/app-provider'
+import { BookData } from '@/domain/types'
 
 interface StopFormData {
   bookTitle: string
@@ -39,28 +40,33 @@ export function ReadingTimerProvider({ children }: { children: React.ReactNode }
   const { activeSession, elapsedMs, isRunning, isPaused, start, stop, pause, resume } = useTimer()
   const { books, finishBook, updateBookFields, refresh } = useBooks()
   const { activeActivities } = useActivities()
-  const { sessionRepo } = useRepositories()
+  const { sessionRepo, bookRepo } = useRepositories()
 
   const [currentBookId, setCurrentBookId] = useState<string | null>(null)
   const [lastStartPage, setLastStartPage] = useState(0)
   const [showStopForm, setShowStopForm] = useState(false)
   const [lastSessionMs, setLastSessionMs] = useState(0)
   const [lastSessionId, setLastSessionId] = useState<string | null>(null)
+  const [resolvedBook, setResolvedBook] = useState<BookData | null>(null)
 
   const readingActivity = activeActivities.find((a) => a.type === 'reading')
-  const currentBook = currentBookId ? books.find((b) => b.id === currentBookId) : null
+  const currentBook = currentBookId
+    ? books.find((b) => b.id === currentBookId) ?? resolvedBook
+    : null
 
   // Restore currentBookId from active session on mount
   useEffect(() => {
     if (activeSession && !currentBookId) {
-      sessionRepo.getReadingDetails(activeSession.id).then((details) => {
+      sessionRepo.getReadingDetails(activeSession.id).then(async (details) => {
         if (details?.bookId) {
           setCurrentBookId(details.bookId)
           setLastStartPage(details.startPage)
+          const book = await bookRepo.getById(details.bookId)
+          if (book) setResolvedBook(book)
         }
       })
     }
-  }, [activeSession, currentBookId, sessionRepo])
+  }, [activeSession, currentBookId, sessionRepo, bookRepo])
 
   const startReading = useCallback((bookId: string, startPage: number) => {
     if (!readingActivity) return
@@ -72,18 +78,26 @@ export function ReadingTimerProvider({ children }: { children: React.ReactNode }
   const stopReading = useCallback(async () => {
     const sessionId = activeSession?.id ?? null
     const ms = elapsedMs
+    const bookId = currentBookId
     await stop()
 
     if (ms < MIN_SESSION_MS && sessionId) {
       await sessionRepo.delete(sessionId)
       setCurrentBookId(null)
+      setResolvedBook(null)
       return
     }
+
+    if (bookId) {
+      const fresh = books.find((b) => b.id === bookId) ?? await bookRepo.getById(bookId)
+      setResolvedBook(fresh ?? null)
+    }
+    await refresh()
 
     setLastSessionMs(ms)
     setLastSessionId(sessionId)
     setShowStopForm(true)
-  }, [activeSession, elapsedMs, stop, sessionRepo])
+  }, [activeSession, elapsedMs, stop, sessionRepo, currentBookId, books, bookRepo, refresh])
 
   const stopFormData: StopFormData | null = showStopForm && currentBook && currentBookId ? {
     bookTitle: currentBook.title,
@@ -128,6 +142,7 @@ export function ReadingTimerProvider({ children }: { children: React.ReactNode }
     setShowStopForm(false)
     setCurrentBookId(null)
     setLastSessionId(null)
+    setResolvedBook(null)
   }, [refresh])
 
   return (
