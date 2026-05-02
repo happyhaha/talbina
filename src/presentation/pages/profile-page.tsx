@@ -1,10 +1,37 @@
 import { useAuth } from '@/presentation/hooks/use-auth'
 import { useTheme } from '@/presentation/hooks/use-theme'
+import { useRepositories } from '@/presentation/providers/app-provider'
 import { PageHintBanner } from '@/presentation/components/page-hint-banner'
+
+function pluralize(n: number, one: string, few: string, many: string): string {
+  const mod10 = n % 10
+  const mod100 = n % 100
+  if (mod100 >= 11 && mod100 <= 19) return many
+  if (mod10 === 1) return one
+  if (mod10 >= 2 && mod10 <= 4) return few
+  return many
+}
 
 export function ProfilePage() {
   const { user, signOut } = useAuth()
   const { theme, toggle } = useTheme()
+  const { syncWorker, localStore } = useRepositories()
+
+  async function handleSignOut() {
+    const pendingCount = await syncWorker.getPendingCount()
+    if (pendingCount > 0) {
+      const confirmed = window.confirm(
+        `У вас ${pendingCount} несохранённых ${pluralize(pendingCount, 'запись', 'записи', 'записей')}. Выйти всё равно?`
+      )
+      if (!confirmed) return
+    }
+    try {
+      await signOut()
+      await localStore.clearAll()
+    } catch (err) {
+      console.error('Sign out failed:', err)
+    }
+  }
 
   return (
     <main className="pt-20 px-4 max-w-md mx-auto pb-24 space-y-6">
@@ -56,7 +83,7 @@ export function ProfilePage() {
       {/* Sign out */}
       <section>
         <button
-          onClick={() => signOut().catch(() => {})}
+          onClick={handleSignOut}
           className="w-full py-4 bg-surface-container-high text-on-surface-variant font-semibold rounded-xl active:scale-[0.98] transition-all"
         >
           Выйти из аккаунта
