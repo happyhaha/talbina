@@ -17,6 +17,8 @@ CREATE TABLE activities (
 ALTER TABLE activities ENABLE ROW LEVEL SECURITY;
 CREATE POLICY activities_own ON activities FOR ALL USING (user_id = auth.uid()) WITH CHECK (user_id = auth.uid());
 
+ALTER TABLE activities ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT now();
+
 -- Sessions
 CREATE TABLE activity_sessions (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -32,6 +34,8 @@ CREATE TABLE activity_sessions (
 
 ALTER TABLE activity_sessions ENABLE ROW LEVEL SECURITY;
 CREATE POLICY sessions_own ON activity_sessions FOR ALL USING (user_id = auth.uid()) WITH CHECK (user_id = auth.uid());
+
+ALTER TABLE activity_sessions ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT now();
 
 -- Books
 CREATE TABLE books (
@@ -56,9 +60,11 @@ ALTER TABLE books ADD COLUMN IF NOT EXISTS note TEXT;
 ALTER TABLE books ENABLE ROW LEVEL SECURITY;
 CREATE POLICY books_own ON books FOR ALL USING (user_id = auth.uid()) WITH CHECK (user_id = auth.uid());
 
+ALTER TABLE books ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT now();
+
 -- Reading details
 CREATE TABLE reading_details (
-  session_id UUID PRIMARY KEY REFERENCES activity_sessions(id),
+  session_id UUID PRIMARY KEY REFERENCES activity_sessions(id) ON DELETE CASCADE,
   book_id UUID NOT NULL REFERENCES books(id),
   start_page INTEGER NOT NULL,
   end_page INTEGER,
@@ -70,6 +76,8 @@ CREATE POLICY reading_details_own ON reading_details FOR ALL
   USING (session_id IN (SELECT id FROM activity_sessions WHERE user_id = auth.uid()))
   WITH CHECK (session_id IN (SELECT id FROM activity_sessions WHERE user_id = auth.uid()));
 
+ALTER TABLE reading_details ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT now();
+
 -- User settings
 CREATE TABLE user_settings (
   user_id UUID PRIMARY KEY REFERENCES auth.users(id),
@@ -80,3 +88,5 @@ CREATE TABLE user_settings (
 
 ALTER TABLE user_settings ENABLE ROW LEVEL SECURITY;
 CREATE POLICY user_settings_own ON user_settings FOR ALL USING (user_id = auth.uid()) WITH CHECK (user_id = auth.uid());
+
+ALTER TABLE user_settings ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT now();
