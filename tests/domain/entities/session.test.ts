@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { createSession, stopSession, getElapsedMs, isExpired, pauseSession, resumeSession } from '@/domain/entities/session'
+import { createSession, stopSession, getElapsedMs, isExpired, pauseSession, resumeSession, createManualSession, updateSession } from '@/domain/entities/session'
 import { AUTO_LIMIT_MS } from '@/domain/constants'
 
 describe('Session', () => {
@@ -248,6 +248,60 @@ describe('Session', () => {
       const stopped = stopSession(session)
 
       expect(stopped.durationMs).toBe(AUTO_LIMIT_MS)
+    })
+  })
+
+  describe('createManualSession', () => {
+    it('creates a stopped session from date + duration', () => {
+      const s = createManualSession({ userId: 'user-1', activityId: 'act-1', date: '2026-09-06', durationMs: 40 * 60000 })
+      expect(s.date).toBe('2026-09-06')
+      expect(s.startedAt).toEqual(new Date('2026-09-06T12:00:00.000Z'))
+      expect(s.stoppedAt).toEqual(new Date('2026-09-06T12:40:00.000Z'))
+      expect(s.durationMs).toBe(40 * 60000)
+      expect(s.pausedAt).toBeNull()
+      expect(s.totalPausedMs).toBe(0)
+      expect(s.id).toBeDefined()
+    })
+
+    it('rejects non-positive duration', () => {
+      expect(() => createManualSession({ userId: 'u', activityId: 'a', date: '2026-09-06', durationMs: 0 }))
+        .toThrow('Длительность должна быть больше нуля')
+    })
+
+    it('rejects malformed date', () => {
+      expect(() => createManualSession({ userId: 'u', activityId: 'a', date: 'не дата', durationMs: 1000 }))
+        .toThrow('Некорректная дата')
+    })
+  })
+
+  describe('updateSession', () => {
+    it('changes only duration, keeps real startedAt', () => {
+      const base = createSession({ userId: 'user-1', activityId: 'act-1' }) // startedAt 2026-04-05T10:00:00Z
+      const stopped = stopSession(base)
+      const updated = updateSession(stopped, { durationMs: 40 * 60000 })
+      expect(updated.startedAt).toEqual(new Date('2026-04-05T10:00:00Z'))
+      expect(updated.durationMs).toBe(40 * 60000)
+      expect(updated.stoppedAt).toEqual(new Date('2026-04-05T10:40:00.000Z'))
+      expect(updated.date).toBe('2026-04-05')
+    })
+
+    it('rebuilds startedAt from noon when date changes', () => {
+      const base = createSession({ userId: 'user-1', activityId: 'act-1' })
+      const stopped = stopSession(base)
+      const updated = updateSession(stopped, { date: '2026-08-20', durationMs: 25 * 60000 })
+      expect(updated.date).toBe('2026-08-20')
+      expect(updated.startedAt).toEqual(new Date('2026-08-20T12:00:00.000Z'))
+      expect(updated.stoppedAt).toEqual(new Date('2026-08-20T12:25:00.000Z'))
+    })
+
+    it('rejects non-positive duration', () => {
+      const stopped = stopSession(createSession({ userId: 'u', activityId: 'a' }))
+      expect(() => updateSession(stopped, { durationMs: -5 })).toThrow('Длительность должна быть больше нуля')
+    })
+
+    it('rejects a session that is still running', () => {
+      const active = createSession({ userId: 'u', activityId: 'a' })
+      expect(() => updateSession(active, { durationMs: 40 * 60000 })).toThrow('Сессия ещё идёт')
     })
   })
 })

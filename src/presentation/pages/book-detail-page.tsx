@@ -6,6 +6,9 @@ import { useRepositories } from '@/presentation/providers/app-provider'
 import { useReadingTimer } from '@/presentation/providers/reading-timer-provider'
 import { SessionData, ReadingDetailsData } from '@/domain/types'
 import { PageHintBanner } from '@/presentation/components/page-hint-banner'
+import { SessionForm, SessionFormValues } from '@/presentation/components/session-form'
+import { useActivities } from '@/presentation/hooks/use-activities'
+import { addReadingSession, editReadingSession, deleteReadingSession } from '@/application/usecases/manage-reading-session'
 
 const MONTH_NAMES = [
   'Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь',
@@ -67,13 +70,20 @@ export function BookDetailPage() {
   const { user } = useAuth()
   const { books, updateBookFields, deleteBook } = useBooks()
   const { sessionRepo } = useRepositories()
-  const { startReading, isRunning } = useReadingTimer()
+  const { startReading, isRunning, showStopForm } = useReadingTimer()
+  const { activeActivities } = useActivities()
 
   const book = books.find((b) => b.id === bookId)
 
   const [diaryEntries, setDiaryEntries] = useState<DiaryEntry[]>([])
   const [showEdit, setShowEdit] = useState(false)
   const [expandedDates, setExpandedDates] = useState<Set<string>>(new Set())
+  const [sessionEditor, setSessionEditor] = useState<
+    | { mode: 'add' }
+    | { mode: 'edit'; entry: DiaryEntry }
+    | null
+  >(null)
+  const [diaryReloadKey, setDiaryReloadKey] = useState(0)
 
   const [saving, setSaving] = useState(false)
 
@@ -101,7 +111,7 @@ export function BookDetailPage() {
       valid.sort((a, b) => b.session.startedAt.getTime() - a.session.startedAt.getTime())
       setDiaryEntries(valid)
     })
-  }, [user, bookId, sessionRepo, isRunning])
+  }, [user, bookId, sessionRepo, isRunning, showStopForm, diaryReloadKey])
 
   function getLastPage(): number {
     if (!book) return 0
@@ -149,6 +159,40 @@ export function BookDetailPage() {
     if (!bookId) return
     const startPage = getLastPage()
     startReading(bookId, startPage)
+  }
+
+  const readingActivityId =
+    diaryEntries[0]?.session.activityId
+    ?? activeActivities.find((a) => a.type === 'reading')?.id ?? null
+
+  async function handleSessionSubmit(values: SessionFormValues) {
+    if (!user || !bookId) return
+    const durationMs = values.minutes * 60000
+    if (sessionEditor?.mode === 'add') {
+      if (!readingActivityId) return
+      await addReadingSession(sessionRepo, {
+        userId: user.id, activityId: readingActivityId, bookId,
+        date: values.date, durationMs,
+        startPage: values.startPage, endPage: values.endPage,
+        comment: values.comment || null,
+      })
+    } else if (sessionEditor?.mode === 'edit') {
+      await editReadingSession(sessionRepo, {
+        sessionId: sessionEditor.entry.session.id, bookId,
+        date: values.date, durationMs,
+        startPage: values.startPage, endPage: values.endPage,
+        comment: values.comment || null,
+      })
+    }
+    setSessionEditor(null)
+    setDiaryReloadKey((k) => k + 1)
+  }
+
+  async function handleSessionDelete() {
+    if (sessionEditor?.mode !== 'edit') return
+    await deleteReadingSession(sessionRepo, sessionEditor.entry.session.id)
+    setSessionEditor(null)
+    setDiaryReloadKey((k) => k + 1)
   }
 
   if (!book) {
@@ -344,9 +388,18 @@ export function BookDetailPage() {
       )}
 
       {/* Diary */}
-      {diaryEntries.length > 0 && (
-        <section className="mb-6">
-          <h2 className="font-headline text-base font-bold text-on-surface mb-3">Дневник</h2>
+      <section className="mb-6">
+        <div className="flex items-center justify-between mb-3">
+          <h2 className="font-headline text-base font-bold text-on-surface">Дневник</h2>
+          <button
+            onClick={() => setSessionEditor({ mode: 'add' })}
+            className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-primary-container/20 text-primary text-xs font-semibold active:scale-95 transition-all"
+          >
+            <span className="material-symbols-outlined text-sm">add</span>
+            Добавить чтение
+          </button>
+        </div>
+        {diaryEntries.length > 0 && (
           <div className="space-y-3">
             {groupEntriesByDate(diaryEntries).map((group) => {
               const dayPages = group.entries.reduce((sum, e) => {
@@ -392,11 +445,9 @@ export function BookDetailPage() {
                         const startP = entry.details.startPage
                         const endP = entry.details.endPage
                         const sessionPages = endP != null ? endP - startP : 0
-                        return (
-                          <div
-                            key={entry.session.id}
-                            className="px-4 py-2.5 border-b border-outline-variant/5 last:border-b-0"
-                          >
+                        const isActive = entry.session.stoppedAt === null
+                        const rowContent = (
+                          <>
                             <div className="flex items-center justify-between">
                               <div>
                                 {duration && (
@@ -415,7 +466,27 @@ export function BookDetailPage() {
                             {entry.details.comment && (
                               <p className="text-xs text-on-surface-variant/80 mt-1.5 italic leading-relaxed">{entry.details.comment}</p>
                             )}
-                          </div>
+                          </>
+                        )
+                        if (isActive) {
+                          return (
+                            <div
+                              key={entry.session.id}
+                              className="px-4 py-2.5 border-b border-outline-variant/5 last:border-b-0"
+                            >
+                              {rowContent}
+                            </div>
+                          )
+                        }
+                        return (
+                          <button
+                            type="button"
+                            key={entry.session.id}
+                            onClick={() => setSessionEditor({ mode: 'edit', entry })}
+                            className="w-full text-left px-4 py-2.5 border-b border-outline-variant/5 last:border-b-0 active:bg-surface-container-low transition-colors"
+                          >
+                            {rowContent}
+                          </button>
                         )
                       })}
                     </div>
@@ -434,8 +505,8 @@ export function BookDetailPage() {
               )
             })}
           </div>
-        </section>
-      )}
+        )}
+      </section>
 
       {/* Edit form */}
       {showEdit && (
@@ -573,6 +644,35 @@ export function BookDetailPage() {
               </div>
             </form>
            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Session form */}
+      {sessionEditor && book && (
+        <div className="fixed inset-0 z-[100] bg-surface overflow-y-auto">
+          <div className="pt-12 px-4 max-w-md mx-auto pb-24">
+            <SessionForm
+              mode={sessionEditor.mode}
+              bookTitle={book.title}
+              totalPages={book.totalPages}
+              initial={
+                sessionEditor.mode === 'edit'
+                  ? {
+                      date: sessionEditor.entry.session.date,
+                      minutes: sessionEditor.entry.session.durationMs
+                        ? Math.round(sessionEditor.entry.session.durationMs / 60000)
+                        : undefined,
+                      startPage: sessionEditor.entry.details.startPage,
+                      endPage: sessionEditor.entry.details.endPage ?? undefined,
+                      comment: sessionEditor.entry.details.comment ?? undefined,
+                    }
+                  : { startPage: getLastPage() }
+              }
+              onSubmit={handleSessionSubmit}
+              onDelete={sessionEditor.mode === 'edit' ? handleSessionDelete : undefined}
+              onCancel={() => setSessionEditor(null)}
+            />
           </div>
         </div>
       )}

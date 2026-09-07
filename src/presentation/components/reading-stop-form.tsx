@@ -5,7 +5,7 @@ interface ReadingStopFormProps {
   sessionMs: number
   lastPage: number
   totalPages: number | null
-  onStop: (endPage: number, comment: string | null) => void
+  onSave: (values: { minutes: number; endPage: number; comment: string | null }) => Promise<void>
   onFinishBook?: () => void
   onRateBook?: (rating: number | null, readMonth: number, readYear: number) => void
   onDismiss: () => void
@@ -51,10 +51,13 @@ function ConfettiPiece({ index }: { index: number }) {
   )
 }
 
-export function ReadingStopForm({ bookTitle, sessionMs, lastPage, totalPages, onStop, onFinishBook, onRateBook, onDismiss }: ReadingStopFormProps) {
+export function ReadingStopForm({ bookTitle, sessionMs, lastPage, totalPages, onSave, onFinishBook, onRateBook, onDismiss }: ReadingStopFormProps) {
+  const [minutes, setMinutes] = useState(String(Math.round(sessionMs / 60000)))
   const [endPage, setEndPage] = useState('')
   const [comment, setComment] = useState('')
   const [error, setError] = useState<string | null>(null)
+  const [askFinish, setAskFinish] = useState(false)
+  const [finalPage, setFinalPage] = useState(0)
   const [showBookComplete, setShowBookComplete] = useState(false)
   const [finishRating, setFinishRating] = useState('')
   const [finishMonth] = useState(new Date().getMonth() + 1)
@@ -63,6 +66,11 @@ export function ReadingStopForm({ bookTitle, sessionMs, lastPage, totalPages, on
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault()
+    const nMin = Number(minutes)
+    if (!Number.isInteger(nMin) || nMin < 1) {
+      setError('Укажите сколько минут читали')
+      return
+    }
     const page = Number(endPage)
     if (page < lastPage) {
       setError(`Страница не может быть меньше ${lastPage}`)
@@ -72,16 +80,42 @@ export function ReadingStopForm({ bookTitle, sessionMs, lastPage, totalPages, on
 
     setLoading(true)
     try {
-      await onStop(page, comment.trim() || null)
+      await onSave({ minutes: nMin, endPage: page, comment: comment.trim() || null })
       if (totalPages && page >= totalPages) {
-        await onFinishBook?.()
-        setShowBookComplete(true)
+        setFinalPage(page)
+        setAskFinish(true)
       } else {
         await onDismiss()
       }
     } finally {
       setLoading(false)
     }
+  }
+
+  if (askFinish && !showBookComplete) {
+    return (
+      <section className="flex flex-col items-center justify-center min-h-[70vh] px-4 text-center">
+        <div className="text-5xl mb-4">📖</div>
+        <h2 className="font-headline text-2xl font-bold text-on-surface mb-2">Дочитала «{bookTitle}»?</h2>
+        <p className="text-on-surface-variant text-sm mb-8">Страница {finalPage} — это конец книги</p>
+        <div className="flex flex-col gap-3 w-full max-w-xs">
+          <button
+            disabled={loading}
+            onClick={async () => { setLoading(true); try { await onFinishBook?.(); setShowBookComplete(true) } finally { setLoading(false) } }}
+            className="py-3 rounded-xl bg-primary text-on-primary font-semibold disabled:opacity-50"
+          >
+            Да, в прочитанные
+          </button>
+          <button
+            disabled={loading}
+            onClick={async () => { setLoading(true); try { await onDismiss() } finally { setLoading(false) } }}
+            className="py-3 rounded-xl border border-outline-variant/30 text-on-surface-variant"
+          >
+            Пока нет
+          </button>
+        </div>
+      </section>
+    )
   }
 
   if (showBookComplete) {
@@ -154,6 +188,22 @@ export function ReadingStopForm({ bookTitle, sessionMs, lastPage, totalPages, on
 
       {/* Form Section */}
       <form onSubmit={handleSubmit} className="space-y-6">
+        {/* Minutes */}
+        <div className="bg-surface-container-lowest p-6 rounded-xl">
+          <label className="text-xs font-bold text-[#894e58] uppercase tracking-widest">Сколько читала</label>
+          <div className="flex items-center gap-2 mt-2">
+            <input
+              className="w-24 bg-surface-container-low rounded-xl py-3 px-4 text-2xl font-bold text-on-surface focus:ring-2 focus:ring-[#feb2bd]"
+              type="number"
+              inputMode="numeric"
+              min={1}
+              value={minutes}
+              onChange={(e) => { setMinutes(e.target.value); setError(null) }}
+            />
+            <span className="text-on-surface-variant">мин</span>
+          </div>
+        </div>
+
         {/* End page */}
         <div className="bg-surface-container-lowest p-6 rounded-xl shadow-[0_8px_24px_rgba(50,51,49,0.04)]">
           <div className="flex justify-between items-center mb-3">
@@ -175,6 +225,9 @@ export function ReadingStopForm({ bookTitle, sessionMs, lastPage, totalPages, on
             </div>
           </div>
           {error && <p className="text-error text-xs font-medium mt-2">{error}</p>}
+          {totalPages != null && Number(endPage) > totalPages && (
+            <p className="text-xs text-amber-600 mt-2">В книге {totalPages} страниц</p>
+          )}
         </div>
 
         {/* Comment */}
