@@ -90,7 +90,7 @@ export function MiniPlayer() {
               sessionMs={stopFormData.sessionMs}
               lastPage={stopFormData.lastPage}
               totalPages={stopFormData.totalPages}
-              onStop={handleStopFormSave}
+              onSave={handleStopFormSave}
               onFinishBook={handleStopFormFinishBook}
               onRateBook={handleStopFormRate}
               onDismiss={handleStopFormDismiss}

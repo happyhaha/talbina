@@ -3,6 +3,7 @@ import { useTimer } from '@/presentation/hooks/use-timer'
 import { useBooks } from '@/presentation/hooks/use-books'
 import { useActivities } from '@/presentation/hooks/use-activities'
 import { useRepositories } from '@/presentation/providers/app-provider'
+import { editReadingSession } from '@/application/usecases/manage-reading-session'
 import { BookData } from '@/domain/types'
 
 interface StopFormData {
@@ -26,7 +27,7 @@ interface ReadingTimerContextValue {
   resumeReading: () => Promise<void>
   showStopForm: boolean
   stopFormData: StopFormData | null
-  handleStopFormSave: (endPage: number, comment: string | null) => Promise<void>
+  handleStopFormSave: (v: { minutes: number; endPage: number; comment: string | null }) => Promise<void>
   handleStopFormFinishBook: () => Promise<void>
   handleStopFormRate: (rating: number | null, readMonth: number, readYear: number) => Promise<void>
   handleStopFormDismiss: () => void
@@ -108,15 +109,15 @@ export function ReadingTimerProvider({ children }: { children: React.ReactNode }
     bookId: currentBookId,
   } : null
 
-  const handleStopFormSave = useCallback(async (endPage: number, comment: string | null) => {
+  const handleStopFormSave = useCallback(async (v: { minutes: number; endPage: number; comment: string | null }) => {
     if (lastSessionId && currentBookId) {
-      await sessionRepo.saveReadingDetails({
+      await editReadingSession(sessionRepo, {
         sessionId: lastSessionId,
         bookId: currentBookId,
+        durationMs: v.minutes * 60000,
         startPage: lastStartPage,
-        endPage,
-        comment,
-        updatedAt: new Date(),
+        endPage: v.endPage,
+        comment: v.comment,
       })
     }
   }, [lastSessionId, currentBookId, lastStartPage, sessionRepo])
