@@ -118,6 +118,10 @@ interface UpdateSessionPatch {
 }
 
 export function updateSession(session: SessionData, patch: UpdateSessionPatch): SessionData {
+  if (session.stoppedAt === null) {
+    throw new Error('Сессия ещё идёт')
+  }
+
   const durationMs = patch.durationMs ?? session.durationMs ?? 0
   if (durationMs <= 0) {
     throw new Error('Длительность должна быть больше нуля')

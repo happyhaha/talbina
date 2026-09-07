@@ -298,5 +298,10 @@ describe('Session', () => {
       const stopped = stopSession(createSession({ userId: 'u', activityId: 'a' }))
       expect(() => updateSession(stopped, { durationMs: -5 })).toThrow('Длительность должна быть больше нуля')
     })
+
+    it('rejects a session that is still running', () => {
+      const active = createSession({ userId: 'u', activityId: 'a' })
+      expect(() => updateSession(active, { durationMs: 40 * 60000 })).toThrow('Сессия ещё идёт')
+    })
   })
 })

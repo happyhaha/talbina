@@ -18,7 +18,10 @@ interface SessionFormProps {
   onCancel: () => void
 }
 
-const today = () => new Date().toISOString().slice(0, 10)
+const today = () => {
+  const d = new Date()
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
 
 export function SessionForm({ mode, bookTitle, totalPages, initial, onSubmit, onDelete, onCancel }: SessionFormProps) {
   const [date, setDate] = useState(initial.date ?? today())
@@ -101,7 +104,7 @@ export function SessionForm({ mode, bookTitle, totalPages, initial, onSubmit, on
             className="flex-1 py-3 rounded-xl border border-outline-variant/30 text-sm text-on-surface-variant">
             Отмена
           </button>
-          <button type="submit" disabled={loading || !minutes || !endPage}
+          <button type="submit" disabled={loading || !minutes || !endPage || startPage === ''}
             className="flex-1 py-3 rounded-xl bg-primary text-on-primary font-semibold disabled:opacity-40">
             {loading ? 'Сохраняю…' : mode === 'add' ? 'Добавить' : 'Сохранить'}
           </button>

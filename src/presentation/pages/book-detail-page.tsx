@@ -70,7 +70,7 @@ export function BookDetailPage() {
   const { user } = useAuth()
   const { books, updateBookFields, deleteBook } = useBooks()
   const { sessionRepo } = useRepositories()
-  const { startReading, isRunning } = useReadingTimer()
+  const { startReading, isRunning, showStopForm } = useReadingTimer()
   const { activeActivities } = useActivities()
 
   const book = books.find((b) => b.id === bookId)
@@ -111,7 +111,7 @@ export function BookDetailPage() {
       valid.sort((a, b) => b.session.startedAt.getTime() - a.session.startedAt.getTime())
       setDiaryEntries(valid)
     })
-  }, [user, bookId, sessionRepo, isRunning, diaryReloadKey])
+  }, [user, bookId, sessionRepo, isRunning, showStopForm, diaryReloadKey])
 
   function getLastPage(): number {
     if (!book) return 0
@@ -445,13 +445,9 @@ export function BookDetailPage() {
                         const startP = entry.details.startPage
                         const endP = entry.details.endPage
                         const sessionPages = endP != null ? endP - startP : 0
-                        return (
-                          <button
-                            type="button"
-                            key={entry.session.id}
-                            onClick={() => setSessionEditor({ mode: 'edit', entry })}
-                            className="w-full text-left px-4 py-2.5 border-b border-outline-variant/5 last:border-b-0 active:bg-surface-container-low transition-colors"
-                          >
+                        const isActive = entry.session.stoppedAt === null
+                        const rowContent = (
+                          <>
                             <div className="flex items-center justify-between">
                               <div>
                                 {duration && (
@@ -470,6 +466,26 @@ export function BookDetailPage() {
                             {entry.details.comment && (
                               <p className="text-xs text-on-surface-variant/80 mt-1.5 italic leading-relaxed">{entry.details.comment}</p>
                             )}
+                          </>
+                        )
+                        if (isActive) {
+                          return (
+                            <div
+                              key={entry.session.id}
+                              className="px-4 py-2.5 border-b border-outline-variant/5 last:border-b-0"
+                            >
+                              {rowContent}
+                            </div>
+                          )
+                        }
+                        return (
+                          <button
+                            type="button"
+                            key={entry.session.id}
+                            onClick={() => setSessionEditor({ mode: 'edit', entry })}
+                            className="w-full text-left px-4 py-2.5 border-b border-outline-variant/5 last:border-b-0 active:bg-surface-container-low transition-colors"
+                          >
+                            {rowContent}
                           </button>
                         )
                       })}
