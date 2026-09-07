@@ -52,8 +52,8 @@ export function createBook(input: CreateBookInput): BookData {
     createdAt: now,
     finishedAt: isAlreadyFinished ? now : null,
     rating: null,
-    readMonth: null,
-    readYear: null,
+    readMonth: isAlreadyFinished ? now.getMonth() + 1 : null,
+    readYear: isAlreadyFinished ? now.getFullYear() : null,
     note: null,
     updatedAt: now,
   }
@@ -111,6 +111,8 @@ export function finishBook(book: BookData): BookData {
     ...book,
     status: 'finished',
     finishedAt: now,
+    readMonth: book.readMonth ?? now.getMonth() + 1,
+    readYear: book.readYear ?? now.getFullYear(),
     updatedAt: now,
   }
 }

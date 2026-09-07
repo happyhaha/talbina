@@ -104,4 +104,31 @@ describe('Book', () => {
       expect(() => finishBook(finished)).toThrow('уже прочитана')
     })
   })
+
+  describe('finishBook sets read month/year', () => {
+    it('fills readMonth/readYear with current when missing', () => {
+      // системное время в beforeEach: 2026-04-05
+      const book = createBook({ userId: 'user-1', title: 'Обломов', totalPages: 500 })
+      const finished = finishBook(book)
+      expect(finished.status).toBe('finished')
+      expect(finished.readMonth).toBe(4)
+      expect(finished.readYear).toBe(2026)
+    })
+
+    it('keeps existing readMonth/readYear if already set', () => {
+      const book = { ...createBook({ userId: 'user-1', title: 'Обломов', totalPages: 500 }), readMonth: 1, readYear: 2025 }
+      const finished = finishBook(book)
+      expect(finished.readMonth).toBe(1)
+      expect(finished.readYear).toBe(2025)
+    })
+  })
+
+  describe('createBook already-finished path', () => {
+    it('sets readMonth/readYear when created already finished', () => {
+      const book = createBook({ userId: 'user-1', title: 'Тонкая книга', totalPages: 100, initialPage: 100 })
+      expect(book.status).toBe('finished')
+      expect(book.readMonth).toBe(4)
+      expect(book.readYear).toBe(2026)
+    })
+  })
 })
