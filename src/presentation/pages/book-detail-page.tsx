@@ -650,8 +650,8 @@ export function BookDetailPage() {
 
       {/* Session form */}
       {sessionEditor && book && (
-        <div className="fixed inset-0 z-[100] bg-surface overflow-y-auto">
-          <div className="pt-12 px-4 max-w-md mx-auto pb-24">
+        <div className="fixed inset-0 z-[100] bg-surface overflow-y-auto overscroll-contain">
+          <div className="pt-12 px-4 max-w-md mx-auto pb-32">
             <SessionForm
               mode={sessionEditor.mode}
               bookTitle={book.title}

@@ -83,8 +83,8 @@ export function MiniPlayer() {
 
       {/* Stop form modal */}
       {showStopForm && stopFormData && (
-        <div className="fixed inset-0 z-[100] bg-surface">
-          <main className="pt-12 px-4 max-w-md mx-auto pb-24">
+        <div className="fixed inset-0 z-[100] bg-surface overflow-y-auto overscroll-contain">
+          <main className="pt-12 px-4 max-w-md mx-auto pb-32">
             <ReadingStopForm
               bookTitle={stopFormData.bookTitle}
               sessionMs={stopFormData.sessionMs}
