@@ -82,3 +82,65 @@ export function isExpired(session: SessionData): boolean {
   const activeMs = now - session.startedAt.getTime() - session.totalPausedMs - currentPauseMs
   return activeMs >= AUTO_LIMIT_MS
 }
+
+interface ManualSessionInput {
+  userId: UserId
+  activityId: ActivityId
+  date: string // 'YYYY-MM-DD'
+  durationMs: number
+}
+
+export function createManualSession(input: ManualSessionInput): SessionData {
+  if (input.durationMs <= 0) {
+    throw new Error('Длительность должна быть больше нуля')
+  }
+  const startedAt = new Date(`${input.date}T12:00:00.000Z`)
+  if (Number.isNaN(startedAt.getTime())) {
+    throw new Error('Некорректная дата')
+  }
+  return {
+    id: crypto.randomUUID(),
+    userId: input.userId,
+    activityId: input.activityId,
+    startedAt,
+    stoppedAt: new Date(startedAt.getTime() + input.durationMs),
+    durationMs: input.durationMs,
+    pausedAt: null,
+    totalPausedMs: 0,
+    date: input.date,
+    updatedAt: new Date(),
+  }
+}
+
+interface UpdateSessionPatch {
+  date?: string
+  durationMs?: number
+}
+
+export function updateSession(session: SessionData, patch: UpdateSessionPatch): SessionData {
+  const durationMs = patch.durationMs ?? session.durationMs ?? 0
+  if (durationMs <= 0) {
+    throw new Error('Длительность должна быть больше нуля')
+  }
+
+  let startedAt = session.startedAt
+  let date = session.date
+  if (patch.date !== undefined && patch.date !== session.date) {
+    startedAt = new Date(`${patch.date}T12:00:00.000Z`)
+    if (Number.isNaN(startedAt.getTime())) {
+      throw new Error('Некорректная дата')
+    }
+    date = patch.date
+  }
+
+  return {
+    ...session,
+    startedAt,
+    stoppedAt: new Date(startedAt.getTime() + durationMs),
+    durationMs,
+    pausedAt: null,
+    totalPausedMs: 0,
+    date,
+    updatedAt: new Date(),
+  }
+}
