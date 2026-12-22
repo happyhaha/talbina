@@ -1,4 +1,4 @@
-import { useState, useEffect, FormEvent } from 'react'
+import { useState, useEffect, useRef, FormEvent } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { useBooks } from '@/presentation/hooks/use-books'
 import { useAuth } from '@/presentation/hooks/use-auth'
@@ -7,6 +7,7 @@ import { useReadingTimer } from '@/presentation/providers/reading-timer-provider
 import { SessionData, ReadingDetailsData } from '@/domain/types'
 import { PageHintBanner } from '@/presentation/components/page-hint-banner'
 import { SessionForm, SessionFormValues } from '@/presentation/components/session-form'
+import { BookCompletionFlow } from '@/presentation/components/book-completion-flow'
 import { useActivities } from '@/presentation/hooks/use-activities'
 import { addReadingSession, editReadingSession, deleteReadingSession } from '@/application/usecases/manage-reading-session'
 
@@ -64,11 +65,32 @@ function groupEntriesByDate(entries: DiaryEntry[]): DiaryDateGroup[] {
     })
 }
 
+function completionDateFromSessionDate(dateStr: string): {
+  readYear: number
+  readMonth: number
+  finishedAt: Date
+} {
+  const now = new Date()
+  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
+  const [yearStr, monthStr] = dateStr.split('-')
+  const readYear = Number(yearStr) || now.getFullYear()
+  const readMonth = Number(monthStr) || now.getMonth() + 1
+  const finishedAt = dateStr === today ? now : new Date(`${dateStr}T12:00:00.000Z`)
+  return { readYear, readMonth, finishedAt }
+}
+
+interface CompletionPromptState {
+  finalPage: number | null
+  readMonth: number
+  readYear: number
+  finishedAt: Date
+}
+
 export function BookDetailPage() {
   const { bookId } = useParams<{ bookId: string }>()
   const navigate = useNavigate()
   const { user } = useAuth()
-  const { books, updateBookFields, deleteBook } = useBooks()
+  const { books, updateBookFields, finishBook, deleteBook, refresh } = useBooks()
   const { sessionRepo } = useRepositories()
   const { startReading, isRunning, showStopForm } = useReadingTimer()
   const { activeActivities } = useActivities()
@@ -83,7 +105,9 @@ export function BookDetailPage() {
     | { mode: 'edit'; entry: DiaryEntry }
     | null
   >(null)
+  const [completionPrompt, setCompletionPrompt] = useState<CompletionPromptState | null>(null)
   const [diaryReloadKey, setDiaryReloadKey] = useState(0)
+  const prevShowStopFormRef = useRef(showStopForm)
 
   const [saving, setSaving] = useState(false)
 
@@ -96,6 +120,13 @@ export function BookDetailPage() {
   const [editCoverUrl, setEditCoverUrl] = useState('')
   const [editNote, setEditNote] = useState('')
   const [editTotalPages, setEditTotalPages] = useState('')
+
+  useEffect(() => {
+    if (prevShowStopFormRef.current && !showStopForm) {
+      void refresh()
+    }
+    prevShowStopFormRef.current = showStopForm
+  }, [showStopForm, refresh])
 
   useEffect(() => {
     if (!user || !bookId) return
@@ -186,6 +217,18 @@ export function BookDetailPage() {
     }
     setSessionEditor(null)
     setDiaryReloadKey((k) => k + 1)
+
+    if (
+      book &&
+      book.status === 'reading' &&
+      book.totalPages != null &&
+      values.endPage >= book.totalPages
+    ) {
+      setCompletionPrompt({
+        finalPage: values.endPage,
+        ...completionDateFromSessionDate(values.date),
+      })
+    }
   }
 
   async function handleSessionDelete() {
@@ -310,15 +353,31 @@ export function BookDetailPage() {
         </section>
       )}
 
-      {/* Read button (reading only, not running) */}
+      {/* Read & finish buttons (reading only, not running) */}
       {book.status === 'reading' && !isRunning && (
-        <section className="mb-6">
+        <section className="mb-6 space-y-2.5">
           <button
             onClick={handleStartReading}
             className="w-full py-3.5 bg-gradient-to-r from-primary to-primary-container text-on-primary font-semibold rounded-xl shadow-md active:scale-[0.98] transition-all flex items-center justify-center gap-2"
           >
             <span className="material-symbols-outlined text-xl" style={{ fontVariationSettings: "'FILL' 1" }}>play_arrow</span>
             Читать
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              const now = new Date()
+              setCompletionPrompt({
+                finalPage: book.totalPages != null && lastPage >= book.totalPages ? lastPage : null,
+                finishedAt: now,
+                readMonth: now.getMonth() + 1,
+                readYear: now.getFullYear(),
+              })
+            }}
+            className="w-full py-3 rounded-xl border border-outline-variant/30 text-on-surface-variant text-sm font-semibold hover:bg-surface-container-low active:scale-[0.98] transition-all flex items-center justify-center gap-2"
+          >
+            <span className="material-symbols-outlined text-lg">check_circle</span>
+            Завершить книгу
           </button>
         </section>
       )}
@@ -672,6 +731,35 @@ export function BookDetailPage() {
               onSubmit={handleSessionSubmit}
               onDelete={sessionEditor.mode === 'edit' ? handleSessionDelete : undefined}
               onCancel={() => setSessionEditor(null)}
+            />
+          </div>
+        </div>
+      )}
+
+      {/* Book completion flow */}
+      {completionPrompt && book && (
+        <div className="fixed inset-0 z-[100] bg-surface overflow-y-auto overscroll-contain">
+          <div className="pt-12 px-4 max-w-md mx-auto pb-32">
+            <BookCompletionFlow
+              bookTitle={book.title}
+              totalPages={book.totalPages}
+              finalPage={completionPrompt.finalPage}
+              initialMonth={completionPrompt.readMonth}
+              initialYear={completionPrompt.readYear}
+              onFinishBook={() =>
+                finishBook(book.id, {
+                  finishedAt: completionPrompt.finishedAt,
+                  readMonth: completionPrompt.readMonth,
+                  readYear: completionPrompt.readYear,
+                })
+              }
+              onRateBook={(rating, readMonth, readYear) =>
+                updateBookFields(book.id, { rating, readMonth, readYear })
+              }
+              onDismiss={async () => {
+                await refresh()
+                setCompletionPrompt(null)
+              }}
             />
           </div>
         </div>

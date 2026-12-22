@@ -32,8 +32,8 @@ export function useBooks() {
     return book.id
   }, [user, bookRepo, refresh])
 
-  const finishBook = useCallback(async (bookId: string) => {
-    await finishBookUseCase(bookRepo, bookId)
+  const finishBook = useCallback(async (bookId: string, options?: { finishedAt?: Date; readMonth?: number; readYear?: number }) => {
+    await finishBookUseCase(bookRepo, bookId, options)
     await refresh()
   }, [bookRepo, refresh])
 

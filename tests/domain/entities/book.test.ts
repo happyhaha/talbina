@@ -121,6 +121,31 @@ describe('Book', () => {
       expect(finished.readMonth).toBe(1)
       expect(finished.readYear).toBe(2025)
     })
+
+    it('uses custom finishedAt/readMonth/readYear while keeping updatedAt as now', () => {
+      const book = createBook({ userId: 'user-1', title: 'Дюна', totalPages: 600 })
+      const backdated = new Date('2026-02-15T12:00:00Z')
+      const finished = finishBook(book, {
+        finishedAt: backdated,
+        readMonth: 2,
+        readYear: 2026,
+      })
+      expect(finished.status).toBe('finished')
+      expect(finished.finishedAt).toEqual(backdated)
+      expect(finished.readMonth).toBe(2)
+      expect(finished.readYear).toBe(2026)
+      expect(finished.updatedAt).toEqual(new Date('2026-04-05T10:00:00Z'))
+    })
+
+    it('derives readMonth/readYear from custom finishedAt when omitted', () => {
+      const book = createBook({ userId: 'user-1', title: 'Дюна', totalPages: 600 })
+      const backdated = new Date('2025-11-20T12:00:00Z')
+      const finished = finishBook(book, { finishedAt: backdated })
+      expect(finished.finishedAt).toEqual(backdated)
+      expect(finished.readMonth).toBe(11)
+      expect(finished.readYear).toBe(2025)
+      expect(finished.updatedAt).toEqual(new Date('2026-04-05T10:00:00Z'))
+    })
   })
 
   describe('createBook already-finished path', () => {

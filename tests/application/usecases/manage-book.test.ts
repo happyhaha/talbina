@@ -38,6 +38,29 @@ describe('ManageBook', () => {
     expect(result.status).toBe('finished')
     expect(repo.save).toHaveBeenCalledOnce()
   })
+
+  it('finishes a book with custom date options', async () => {
+    const book: BookData = {
+      id: 'book-1', userId: 'user-1', title: 'Тест', author: null,
+      totalPages: 250, initialPage: 0, coverUrl: null, status: 'reading',
+      createdAt: new Date(), finishedAt: null,
+      rating: null, readMonth: null, readYear: null, note: null,
+      updatedAt: new Date(),
+    }
+    const repo = mockBookRepo()
+    vi.mocked(repo.getById).mockResolvedValue(book)
+    const finishedAt = new Date('2026-01-10T12:00:00Z')
+    const result = await finishBookUseCase(repo, 'book-1', {
+      finishedAt,
+      readMonth: 1,
+      readYear: 2026,
+    })
+    expect(result.status).toBe('finished')
+    expect(result.finishedAt).toEqual(finishedAt)
+    expect(result.readMonth).toBe(1)
+    expect(result.readYear).toBe(2026)
+    expect(repo.save).toHaveBeenCalledWith(result)
+  })
 })
 
 describe('createFinishedBookUseCase', () => {

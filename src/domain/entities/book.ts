@@ -100,19 +100,26 @@ export function updateBook(book: BookData, input: UpdateBookInput): BookData {
   }
 }
 
-export function finishBook(book: BookData): BookData {
+export interface FinishBookOptions {
+  finishedAt?: Date
+  readMonth?: number
+  readYear?: number
+}
+
+export function finishBook(book: BookData, options?: FinishBookOptions): BookData {
   if (book.status === 'finished') {
     throw new Error('Книга уже прочитана')
   }
 
   const now = new Date()
+  const finishedAt = options?.finishedAt ?? now
 
   return {
     ...book,
     status: 'finished',
-    finishedAt: now,
-    readMonth: book.readMonth ?? now.getMonth() + 1,
-    readYear: book.readYear ?? now.getFullYear(),
+    finishedAt,
+    readMonth: options?.readMonth ?? book.readMonth ?? finishedAt.getMonth() + 1,
+    readYear: options?.readYear ?? book.readYear ?? finishedAt.getFullYear(),
     updatedAt: now,
   }
 }

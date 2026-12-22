@@ -1,6 +1,6 @@
 import { BookData, UserId, BookId } from '@/domain/types'
 import { BookRepository } from '@/application/ports/book-repository'
-import { createBook, createFinishedBook, finishBook, updateBook } from '@/domain/entities/book'
+import { createBook, createFinishedBook, finishBook, updateBook, FinishBookOptions } from '@/domain/entities/book'
 
 interface CreateBookInput {
   userId: UserId
@@ -21,14 +21,15 @@ export async function createBookUseCase(
 
 export async function finishBookUseCase(
   bookRepo: BookRepository,
-  bookId: BookId
+  bookId: BookId,
+  options?: FinishBookOptions
 ): Promise<BookData> {
   const book = await bookRepo.getById(bookId)
   if (!book) {
     throw new Error('Книга не найдена')
   }
 
-  const finished = finishBook(book)
+  const finished = finishBook(book, options)
   await bookRepo.save(finished)
   return finished
 }
