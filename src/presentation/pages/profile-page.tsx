@@ -2,6 +2,7 @@ import { useAuth } from '@/presentation/hooks/use-auth'
 import { useTheme } from '@/presentation/hooks/use-theme'
 import { useRepositories } from '@/presentation/providers/app-provider'
 import { PageHintBanner } from '@/presentation/components/page-hint-banner'
+import { Icon } from '@/presentation/components/icon'
 
 function pluralize(n: number, one: string, few: string, many: string): string {
   const mod10 = n % 10
@@ -51,7 +52,7 @@ export function ProfilePage() {
       <section className="bg-surface-container-lowest rounded-xl p-5 border border-outline-variant/15">
         <div className="flex items-center gap-4">
           <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center">
-            <span className="material-symbols-outlined text-primary">person</span>
+            <Icon name="person" className="text-primary text-2xl" />
           </div>
           <div>
             <p className="font-semibold text-on-surface">{user?.email}</p>
@@ -64,7 +65,7 @@ export function ProfilePage() {
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-4">
             <div className="w-10 h-10 rounded-xl bg-surface-container-high flex items-center justify-center">
-              <span className="material-symbols-outlined text-on-surface-variant">{theme === 'dark' ? 'dark_mode' : 'light_mode'}</span>
+              <Icon name={theme === 'dark' ? 'dark_mode' : 'light_mode'} className="text-on-surface-variant text-xl" />
             </div>
             <div>
               <p className="font-semibold text-on-surface">Тема</p>

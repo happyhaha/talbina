@@ -38,9 +38,27 @@ export class SupabaseSessionRepository implements SessionRepository {
   }
 
   async getByDateRange(userId: UserId, from: string, to: string): Promise<SessionData[]> {
-    const { data, error } = await supabase.from('activity_sessions').select('*').eq('user_id', userId).gte('date', from).lte('date', to)
-    if (error) throw error
-    return (data ?? []).map(toData)
+    const PAGE_SIZE = 1000
+    const results: SessionData[] = []
+    let offset = 0
+
+    while (true) {
+      const { data, error } = await supabase
+        .from('activity_sessions')
+        .select('*')
+        .eq('user_id', userId)
+        .gte('date', from)
+        .lte('date', to)
+        .order('id', { ascending: true })
+        .range(offset, offset + PAGE_SIZE - 1)
+      if (error) throw error
+      const batch = data ?? []
+      results.push(...batch.map(toData))
+      if (batch.length < PAGE_SIZE) break
+      offset += PAGE_SIZE
+    }
+
+    return results
   }
 
   async getByActivity(activityId: ActivityId, from: string, to: string): Promise<SessionData[]> {
@@ -79,14 +97,33 @@ export class SupabaseSessionRepository implements SessionRepository {
   }
 
   async getReadingDetailsByDateRange(userId: UserId, from: string, to: string): Promise<ReadingDetailsData[]> {
-    const sessions = await this.getByDateRange(userId, from, to)
-    const sessionIds = sessions.map((s) => s.id)
-    if (sessionIds.length === 0) return []
-    const { data, error } = await supabase.from('reading_details').select('*').in('session_id', sessionIds)
-    if (error) throw error
-    return (data ?? []).map((row) => ({
-      sessionId: row.session_id, bookId: row.book_id, startPage: row.start_page, endPage: row.end_page, comment: row.comment,
-      updatedAt: new Date(row.updated_at),
-    }))
+    const PAGE_SIZE = 1000
+    const results: ReadingDetailsData[] = []
+    let offset = 0
+
+    while (true) {
+      const { data, error } = await supabase
+        .from('reading_details')
+        .select('session_id, book_id, start_page, end_page, comment, updated_at, activity_sessions!inner(user_id, date)')
+        .eq('activity_sessions.user_id', userId)
+        .gte('activity_sessions.date', from)
+        .lte('activity_sessions.date', to)
+        .order('session_id', { ascending: true })
+        .range(offset, offset + PAGE_SIZE - 1)
+      if (error) throw error
+      const batch = data ?? []
+      results.push(...batch.map((row) => ({
+        sessionId: row.session_id,
+        bookId: row.book_id,
+        startPage: row.start_page,
+        endPage: row.end_page,
+        comment: row.comment,
+        updatedAt: new Date(row.updated_at),
+      })))
+      if (batch.length < PAGE_SIZE) break
+      offset += PAGE_SIZE
+    }
+
+    return results
   }
 }

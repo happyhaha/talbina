@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useConnectionStatus } from '@/presentation/hooks/use-connection-status'
+import { Icon } from '@/presentation/components/icon'
 
 function pluralizeRecords(n: number): string {
   const mod10 = n % 10
@@ -18,7 +19,7 @@ export function SyncBanner() {
     return (
       <div className="fixed bottom-20 left-4 right-4 z-[55] pointer-events-none">
         <div className="max-w-md mx-auto bg-surface-container-high text-on-surface-variant border border-outline-variant/20 rounded-xl px-4 py-3 shadow-md flex items-center gap-3 pointer-events-auto">
-          <span className="material-symbols-outlined text-base shrink-0">cloud_off</span>
+          <Icon name="cloud_off" className="text-base" />
           <span className="text-sm font-medium">
             {pendingCount > 0
               ? `Нет сети · ${pendingCount} ${pluralizeRecords(pendingCount)} ${pendingCount === 1 ? 'ждёт' : 'ждут'} отправки`
@@ -35,7 +36,7 @@ export function SyncBanner() {
     <div className="fixed bottom-20 left-4 right-4 z-[55] pointer-events-none">
       <div className="max-w-md mx-auto bg-error-container text-on-error-container rounded-xl px-4 py-3 shadow-lg flex items-center justify-between gap-3 pointer-events-auto">
         <div className="flex items-center gap-2.5 min-w-0">
-          <span className="material-symbols-outlined text-base shrink-0">sync_problem</span>
+          <Icon name="sync_problem" className="text-base" />
           <span className="text-sm font-medium truncate">Не удалось синхронизировать с сервером</span>
         </div>
         <button

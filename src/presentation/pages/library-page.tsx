@@ -4,6 +4,8 @@ import { useBooks } from '@/presentation/hooks/use-books'
 import { BookData } from '@/domain/types'
 import { shareMonthImage } from '@/presentation/utils/share-month-image'
 import { PageHintBanner } from '@/presentation/components/page-hint-banner'
+import { Icon } from '@/presentation/components/icon'
+import { BookCover } from '@/presentation/components/book-cover'
 
 const MONTH_NAMES = [
   'Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь',
@@ -61,17 +63,13 @@ function BookCard({ book }: { book: BookData }) {
       onClick={() => navigate(`/book/${book.id}`)}
       className="w-full flex items-center gap-3 p-3 bg-surface-container-lowest rounded-xl border border-outline-variant/15 hover:bg-surface-container-low active:scale-[0.98] transition-all text-left"
     >
-      {book.coverUrl ? (
-        <img
-          src={book.coverUrl}
-          alt={book.title}
-          className="w-10 h-14 object-cover rounded-lg shrink-0"
-        />
-      ) : (
-        <div className="w-10 h-14 rounded-lg bg-primary-container/20 flex items-center justify-center shrink-0">
-          <span className="material-symbols-outlined text-primary/60 text-xl">book</span>
-        </div>
-      )}
+      <BookCover
+        src={book.coverUrl}
+        alt={book.title}
+        className="w-10 h-14 object-cover rounded-lg shrink-0"
+        placeholderClassName="w-10 h-14 rounded-lg bg-primary-container/20 flex items-center justify-center shrink-0"
+        iconClassName="text-primary/60 text-xl"
+      />
       <div className="flex-1 min-w-0">
         <p className="font-semibold text-on-surface text-sm leading-snug line-clamp-2">{book.title}</p>
         {book.author && (
@@ -83,7 +81,7 @@ function BookCard({ book }: { book: BookData }) {
           </div>
         )}
       </div>
-      <span className="material-symbols-outlined text-on-surface-variant/30 text-lg shrink-0">chevron_right</span>
+      <Icon name="chevron_right" className="text-on-surface-variant/30 text-lg" />
     </button>
   )
 }
@@ -173,7 +171,7 @@ export function LibraryPage() {
           onClick={() => setShowAddForm((v) => !v)}
           className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary-container/20 text-primary text-sm font-semibold active:scale-[0.96] transition-all"
         >
-          <span className="material-symbols-outlined text-base leading-none">add</span>
+          <Icon name="add" className="text-base leading-none" />
           Добавить
         </button>
       </section>
@@ -196,7 +194,7 @@ export function LibraryPage() {
       {!loading && finishedBooks.length === 0 && !showAddForm && (
         <section className="flex flex-col items-center justify-center pt-20 text-center">
           <div className="w-16 h-16 rounded-full bg-surface-container-low flex items-center justify-center mb-4">
-            <span className="material-symbols-outlined text-on-surface-variant/50 text-3xl">library_books</span>
+            <Icon name="library_books" className="text-on-surface-variant/50 text-3xl" />
           </div>
           <p className="text-on-surface-variant text-sm">Пока пусто</p>
         </section>
@@ -214,7 +212,7 @@ export function LibraryPage() {
                 onClick={() => shareMonthImage(group.books, group.month, group.year)}
                 className="flex items-center gap-1 text-primary text-xs font-medium active:scale-95 transition-all"
               >
-                <span className="material-symbols-outlined text-sm">share</span>
+                <Icon name="share" className="text-sm" />
               </button>
             </div>
             <div className="space-y-2">

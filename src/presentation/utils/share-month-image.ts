@@ -14,11 +14,15 @@ const CANVAS_WIDTH = 600 * SCALE
 const COVER_SIZE = 50 * SCALE
 const STAR = '★'
 
+const IMAGE_FETCH_TIMEOUT_MS = 5000
+
 function loadImage(src: string): Promise<HTMLImageElement> {
   return new Promise(async (resolve, reject) => {
+    const controller = new AbortController()
+    const timeoutId = window.setTimeout(() => controller.abort(), IMAGE_FETCH_TIMEOUT_MS)
     try {
       // Fetch as blob to bypass CORS restrictions on canvas
-      const res = await fetch(src)
+      const res = await fetch(src, { signal: controller.signal })
       const blob = await res.blob()
       const url = URL.createObjectURL(blob)
       const img = new Image()
@@ -33,6 +37,8 @@ function loadImage(src: string): Promise<HTMLImageElement> {
       img.src = url
     } catch {
       reject(new Error('Image fetch failed'))
+    } finally {
+      clearTimeout(timeoutId)
     }
   })
 }
@@ -192,10 +198,15 @@ export async function shareMonthImage(books: BookData[], month: number, year: nu
   const file = new File([blob], `talbina-${year}-${month}.png`, { type: 'image/png' })
 
   if (navigator.share && navigator.canShare?.({ files: [file] })) {
-    await navigator.share({
-      files: [file],
-      title: `${MONTH_NAMES[month - 1]} ${year}`,
-    })
+    try {
+      await navigator.share({
+        files: [file],
+        title: `${MONTH_NAMES[month - 1]} ${year}`,
+      })
+    } catch (err) {
+      if (err instanceof DOMException && err.name === 'AbortError') return
+      throw err
+    }
   } else {
     // Fallback: download
     const url = URL.createObjectURL(blob)

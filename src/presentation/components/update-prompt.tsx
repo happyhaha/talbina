@@ -1,15 +1,46 @@
+import { useEffect, useRef } from 'react'
 import { useRegisterSW } from 'virtual:pwa-register/react'
 
+const CHECK_THROTTLE_MS = 30 * 60 * 1000
+const CHECK_INTERVAL_MS = 60 * 60 * 1000
+
 export function UpdatePrompt() {
+  const registrationRef = useRef<ServiceWorkerRegistration | null>(null)
+  const lastCheckRef = useRef(0)
+
   const {
     needRefresh: [needRefresh],
     updateServiceWorker,
   } = useRegisterSW({
     onRegisteredSW(_url, registration) {
-      if (!registration) return
-      setInterval(() => registration.update(), 10 * 1000)
+      registrationRef.current = registration ?? null
     },
   })
+
+  useEffect(() => {
+    const checkUpdate = () => {
+      const registration = registrationRef.current
+      if (!registration || !navigator.onLine) return
+      const now = Date.now()
+      if (now - lastCheckRef.current < CHECK_THROTTLE_MS) return
+      lastCheckRef.current = now
+      void registration.update().catch(() => {})
+    }
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        checkUpdate()
+      }
+    }
+
+    document.addEventListener('visibilitychange', handleVisibilityChange)
+    const interval = window.setInterval(checkUpdate, CHECK_INTERVAL_MS)
+
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibilityChange)
+      clearInterval(interval)
+    }
+  }, [])
 
   if (!needRefresh) return null
 

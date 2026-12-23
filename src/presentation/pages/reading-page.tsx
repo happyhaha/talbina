@@ -7,6 +7,8 @@ import { useReadingTimer } from '@/presentation/providers/reading-timer-provider
 import { BookQuiz } from '@/presentation/components/book-quiz'
 import { ReadingDetailsData } from '@/domain/types'
 import { PageHintBanner } from '@/presentation/components/page-hint-banner'
+import { Icon } from '@/presentation/components/icon'
+import { BookCover } from '@/presentation/components/book-cover'
 
 function getLastPage(
   bookId: string,
@@ -76,7 +78,7 @@ export function ReadingPage() {
     return (
       <main className="pt-20 px-4 max-w-md mx-auto pb-24">
         <div className="flex items-center justify-center py-16">
-          <span className="material-symbols-outlined text-primary text-4xl animate-spin">progress_activity</span>
+          <Icon name="progress_activity" className="text-primary text-4xl animate-spin" />
         </div>
       </main>
     )
@@ -97,7 +99,7 @@ export function ReadingPage() {
 
       {activeBooks.length === 0 ? (
         <section className="flex flex-col items-center justify-center py-16 text-center">
-          <span className="material-symbols-outlined text-on-surface-variant/30 text-6xl mb-4">auto_stories</span>
+          <Icon name="auto_stories" className="text-on-surface-variant/30 text-6xl mb-4" />
           <p className="text-on-surface-variant text-base mb-6">Пока нет книг</p>
           <button
             onClick={() => setShowQuiz(true)}
@@ -120,17 +122,14 @@ export function ReadingPage() {
                   onClick={() => navigate(`/book/${book.id}`)}
                   className="w-full flex items-center gap-3 p-3.5 bg-surface-container-lowest rounded-xl border border-outline-variant/15 hover:bg-surface-container-low active:scale-[0.98] transition-all text-left cursor-pointer"
                 >
-                  {book.coverUrl ? (
-                    <img
-                      src={book.coverUrl}
-                      alt={book.title}
-                      className="w-10 h-14 object-cover rounded-md shrink-0"
-                    />
-                  ) : (
-                    <div className="w-10 h-14 bg-primary-container/20 rounded-md flex items-center justify-center shrink-0">
-                      <span className="material-symbols-outlined text-primary text-xl" style={{ fontVariationSettings: "'FILL' 1" }}>book</span>
-                    </div>
-                  )}
+                  <BookCover
+                    src={book.coverUrl}
+                    alt={book.title}
+                    className="w-10 h-14 object-cover rounded-md shrink-0"
+                    placeholderClassName="w-10 h-14 bg-primary-container/20 rounded-md flex items-center justify-center shrink-0"
+                    iconClassName="text-primary text-xl"
+                    filledIcon
+                  />
 
                   <div className="flex-1 min-w-0">
                     <p className="font-semibold text-on-surface text-sm truncate">{book.title}</p>
@@ -155,7 +154,7 @@ export function ReadingPage() {
                       onClick={(e) => { e.stopPropagation(); handlePlay(book.id) }}
                       className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center shrink-0 active:scale-90 transition-all hover:bg-primary/20"
                     >
-                      <span className="material-symbols-outlined text-primary text-xl" style={{ fontVariationSettings: "'FILL' 1" }}>play_arrow</span>
+                      <Icon name="play_arrow" className="text-primary text-xl" filled />
                     </button>
                   )}
                 </div>
@@ -167,7 +166,7 @@ export function ReadingPage() {
             onClick={() => setShowQuiz(true)}
             className="w-full flex items-center gap-3 p-3.5 rounded-xl border-2 border-dashed border-outline-variant/30 hover:border-primary/30 hover:bg-surface-container-low transition-all"
           >
-            <span className="material-symbols-outlined text-on-surface-variant text-xl">add</span>
+            <Icon name="add" className="text-on-surface-variant text-xl" />
             <span className="text-sm font-medium text-on-surface-variant">Добавить книгу</span>
           </button>
         </>

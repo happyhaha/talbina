@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useBooks } from '@/presentation/hooks/use-books'
 import { BookData } from '@/domain/types'
+import { Icon } from '@/presentation/components/icon'
 
 type Step = 'choose' | 'add-finished' | 'add-reading' | 'book-list' | 'edit-book'
 
@@ -117,7 +118,7 @@ export function OnboardingFlowPage() {
             onClick={() => setStep('add-finished')}
             className="w-full flex items-center gap-4 p-4 bg-surface-container-lowest rounded-xl border border-outline-variant/15 hover:bg-surface-container-low active:scale-[0.98] transition-all text-left"
           >
-            <span className="material-symbols-outlined text-primary text-2xl">library_books</span>
+            <Icon name="library_books" className="text-primary text-2xl" />
             <span className="font-semibold text-on-surface">Добавить прочитанные книги</span>
           </button>
 
@@ -125,7 +126,7 @@ export function OnboardingFlowPage() {
             onClick={() => setStep('add-reading')}
             className="w-full flex items-center gap-4 p-4 bg-surface-container-lowest rounded-xl border border-outline-variant/15 hover:bg-surface-container-low active:scale-[0.98] transition-all text-left"
           >
-            <span className="material-symbols-outlined text-primary text-2xl">auto_stories</span>
+            <Icon name="auto_stories" className="text-primary text-2xl" />
             <span className="font-semibold text-on-surface">Начать читать</span>
           </button>
         </div>
@@ -179,7 +180,7 @@ export function OnboardingFlowPage() {
           <div className="space-y-2 mb-8">
             {addedBooks.map((book) => (
               <div key={book.id} className="flex items-center gap-3 p-3 bg-surface-container-lowest rounded-xl border border-outline-variant/15">
-                <span className="material-symbols-outlined text-primary text-xl" style={{ fontVariationSettings: "'FILL' 1" }}>check_circle</span>
+                <Icon name="check_circle" className="text-primary text-xl" filled />
                 <div className="min-w-0">
                   <p className="font-semibold text-sm text-on-surface truncate">{book.title}</p>
                   {book.author && <p className="text-xs text-on-surface-variant truncate">{book.author}</p>}
@@ -228,7 +229,7 @@ export function OnboardingFlowPage() {
           <div className="space-y-2 mb-8">
             {addedBooks.map((book) => (
               <div key={book.id} className="flex items-center gap-3 p-3 bg-surface-container-lowest rounded-xl border border-outline-variant/15">
-                <span className="material-symbols-outlined text-primary text-xl" style={{ fontVariationSettings: "'FILL' 1" }}>check_circle</span>
+                <Icon name="check_circle" className="text-primary text-xl" filled />
                 <div className="min-w-0">
                   <p className="font-semibold text-sm text-on-surface truncate">{book.title}</p>
                 </div>
@@ -258,7 +259,7 @@ export function OnboardingFlowPage() {
           <div className="space-y-2 mb-6">
             {addedBooks.map((book) => (
               <div key={book.id} className="flex items-center gap-3 p-3.5 bg-surface-container-lowest rounded-xl border border-outline-variant/15">
-                <span className="material-symbols-outlined text-on-surface-variant text-xl">book</span>
+                <Icon name="book" className="text-on-surface-variant text-xl" />
                 <div className="min-w-0">
                   <p className="font-semibold text-sm text-on-surface truncate">{book.title}</p>
                   {book.author && <p className="text-xs text-on-surface-variant truncate">{book.author}</p>}

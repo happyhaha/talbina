@@ -8,8 +8,11 @@ import { SessionData, ReadingDetailsData } from '@/domain/types'
 import { PageHintBanner } from '@/presentation/components/page-hint-banner'
 import { SessionForm, SessionFormValues } from '@/presentation/components/session-form'
 import { BookCompletionFlow } from '@/presentation/components/book-completion-flow'
+import { Icon } from '@/presentation/components/icon'
+import { BookCover } from '@/presentation/components/book-cover'
 import { useActivities } from '@/presentation/hooks/use-activities'
 import { addReadingSession, editReadingSession, deleteReadingSession } from '@/application/usecases/manage-reading-session'
+import { formatLocalDate, getTodayLocalDate } from '@/domain/utils/local-date'
 
 const MONTH_NAMES = [
   'Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь',
@@ -49,8 +52,7 @@ interface DiaryDateGroup {
 function groupEntriesByDate(entries: DiaryEntry[]): DiaryDateGroup[] {
   const map = new Map<string, DiaryEntry[]>()
   for (const entry of entries) {
-    const d = entry.session.startedAt
-    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+    const key = formatLocalDate(entry.session.startedAt)
     if (!map.has(key)) map.set(key, [])
     map.get(key)!.push(entry)
   }
@@ -71,7 +73,7 @@ function completionDateFromSessionDate(dateStr: string): {
   finishedAt: Date
 } {
   const now = new Date()
-  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
+  const today = getTodayLocalDate()
   const [yearStr, monthStr] = dateStr.split('-')
   const readYear = Number(yearStr) || now.getFullYear()
   const readMonth = Number(monthStr) || now.getMonth() + 1
@@ -283,7 +285,7 @@ export function BookDetailPage() {
         onClick={() => navigate(-1)}
         className="flex items-center gap-1.5 text-on-surface-variant hover:text-on-surface transition-colors mb-6 -ml-1"
       >
-        <span className="material-symbols-outlined text-xl">arrow_back</span>
+        <Icon name="arrow_back" className="text-xl" />
         <span className="text-sm font-medium">Назад</span>
       </button>
 
@@ -296,17 +298,13 @@ export function BookDetailPage() {
 
       {/* Book header */}
       <section className="flex gap-4 mb-6">
-        {book.coverUrl ? (
-          <img
-            src={book.coverUrl}
-            alt={book.title}
-            className="w-20 h-28 object-cover rounded-xl shrink-0 shadow-md"
-          />
-        ) : (
-          <div className="w-20 h-28 rounded-xl bg-primary-container/20 flex items-center justify-center shrink-0 shadow-sm">
-            <span className="material-symbols-outlined text-primary/60 text-3xl">book</span>
-          </div>
-        )}
+        <BookCover
+          src={book.coverUrl}
+          alt={book.title}
+          className="w-20 h-28 object-cover rounded-xl shrink-0 shadow-md"
+          placeholderClassName="w-20 h-28 rounded-xl bg-primary-container/20 flex items-center justify-center shrink-0 shadow-sm"
+          iconClassName="text-primary/60 text-3xl"
+        />
         <div className="flex-1 min-w-0">
           <div className="flex items-start justify-between gap-2">
             <h1 className="font-headline text-xl font-bold text-on-surface leading-snug">{book.title}</h1>
@@ -315,7 +313,7 @@ export function BookDetailPage() {
                 onClick={openEdit}
                 className="w-8 h-8 rounded-lg bg-surface-container-low flex items-center justify-center text-on-surface-variant hover:bg-surface-container active:scale-95 transition-all"
               >
-                <span className="material-symbols-outlined text-base">edit</span>
+                <Icon name="edit" className="text-base" />
               </button>
               <button
                 disabled={saving}
@@ -332,7 +330,7 @@ export function BookDetailPage() {
                 }}
                 className="w-8 h-8 rounded-lg bg-surface-container-low flex items-center justify-center text-red-400 hover:bg-red-50 active:scale-95 transition-all disabled:opacity-50"
               >
-                <span className="material-symbols-outlined text-base">delete</span>
+                <Icon name="delete" className="text-base" />
               </button>
             </div>
           </div>
@@ -373,7 +371,7 @@ export function BookDetailPage() {
             onClick={handleStartReading}
             className="w-full py-3.5 bg-gradient-to-r from-primary to-primary-container text-on-primary font-semibold rounded-xl shadow-md active:scale-[0.98] transition-all flex items-center justify-center gap-2"
           >
-            <span className="material-symbols-outlined text-xl" style={{ fontVariationSettings: "'FILL' 1" }}>play_arrow</span>
+            <Icon name="play_arrow" className="text-xl" filled />
             Читать
           </button>
           <button
@@ -389,7 +387,7 @@ export function BookDetailPage() {
             }}
             className="w-full py-3 rounded-xl border border-outline-variant/30 text-on-surface-variant text-sm font-semibold hover:bg-surface-container-low active:scale-[0.98] transition-all flex items-center justify-center gap-2"
           >
-            <span className="material-symbols-outlined text-lg">check_circle</span>
+            <Icon name="check_circle" className="text-lg" />
             Завершить книгу
           </button>
         </section>
@@ -406,7 +404,7 @@ export function BookDetailPage() {
       {book.status === 'reading' && completedSessions.length > 0 && (
         <section className="mb-6">
           <div className="flex items-center gap-2 mb-3">
-            <span className="material-symbols-outlined text-primary text-xl" style={{ fontVariationSettings: "'FILL' 1" }}>auto_awesome</span>
+            <Icon name="auto_awesome" className="text-primary text-xl" filled />
             <h2 className="font-headline text-base font-bold text-on-surface">Наблюдения</h2>
           </div>
           <div className="bg-surface-container-lowest rounded-xl border border-outline-variant/15 divide-y divide-outline-variant/10">
@@ -467,7 +465,7 @@ export function BookDetailPage() {
             onClick={() => setSessionEditor({ mode: 'add' })}
             className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-primary-container/20 text-primary text-xs font-semibold active:scale-95 transition-all"
           >
-            <span className="material-symbols-outlined text-sm">add</span>
+            <Icon name="add" className="text-sm" />
             Добавить чтение
           </button>
         </div>
@@ -591,7 +589,7 @@ export function BookDetailPage() {
                 onClick={() => setShowEdit(false)}
                 className="w-8 h-8 rounded-lg bg-surface-container-low flex items-center justify-center text-on-surface-variant hover:bg-surface-container transition-all"
               >
-                <span className="material-symbols-outlined text-base">close</span>
+                <Icon name="close" className="text-base" />
               </button>
             </div>
             <form onSubmit={handleSaveEdit} className="space-y-4">

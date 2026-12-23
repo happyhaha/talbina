@@ -1,9 +1,10 @@
 import { Link, useLocation } from 'react-router-dom'
+import { Icon, IconName } from '@/presentation/components/icon'
 
 export function BottomNav() {
   const { pathname } = useLocation()
 
-  const items = [
+  const items: { path: string; label: string; icon: IconName }[] = [
     { path: '/', label: 'Читаю', icon: 'auto_stories' },
     { path: '/library', label: 'Прочитано', icon: 'library_books' },
     { path: '/progress', label: 'Прогресс', icon: 'trending_up' },
@@ -26,10 +27,7 @@ export function BottomNav() {
               : 'flex flex-col items-center justify-center text-on-surface/50 px-3 py-1 active:scale-90 transition-all duration-300 hover:bg-surface-container-low'
             }
           >
-            <span
-              className="material-symbols-outlined"
-              style={active ? { fontVariationSettings: "'FILL' 1" } : undefined}
-            >{item.icon}</span>
+            <Icon name={item.icon} className="text-2xl" filled={active} />
             <span className="text-[10px] uppercase tracking-wider mt-0.5">{item.label}</span>
           </Link>
         )

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useUserSettings } from '@/presentation/hooks/use-user-settings'
+import { Icon } from '@/presentation/components/icon'
 
 export function WelcomePage() {
   const navigate = useNavigate()
@@ -17,7 +18,7 @@ export function WelcomePage() {
   return (
     <div className="bg-surface text-on-surface h-screen flex flex-col overflow-hidden">
       <main className="flex-1 flex flex-col items-center justify-center px-8 max-w-md mx-auto text-center">
-        <span className="material-symbols-outlined text-primary text-6xl mb-8" style={{ fontVariationSettings: "'FILL' 1" }}>spa</span>
+        <Icon name="spa" className="text-primary text-6xl mb-8" filled />
         <h1 className="font-headline text-3xl font-bold text-on-surface tracking-tight mb-4">Talbina</h1>
         <p className="text-lg text-on-surface-variant mb-8">Ваш читательский дневник</p>
 

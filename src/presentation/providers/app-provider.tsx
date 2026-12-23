@@ -45,6 +45,8 @@ const FLUSH_INTERVAL_MS = 30_000
 export function AppProvider({ children }: { children: React.ReactNode }) {
   const [repos, setRepos] = useState<Omit<Repositories, 'bootstrapDone' | 'syncNow'> | null>(null)
   const [bootstrapDone, setBootstrapDone] = useState(false)
+  const [initError, setInitError] = useState(false)
+  const [initAttempt, setInitAttempt] = useState(0)
   const { user } = useAuth()
   const userIdRef = useRef<string | null>(user?.id ?? null)
   const syncInFlightRef = useRef<Promise<void> | null>(null)
@@ -94,74 +96,82 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     let cleanup: (() => void) | null = null
 
     const init = async () => {
-      const store = new LocalStore()
-      await store.open()
+      setInitError(false)
+      try {
+        const store = new LocalStore()
+        await store.open()
 
-      const supabaseSession = new SupabaseSessionRepository()
-      const supabaseBook = new SupabaseBookRepository()
-      const supabaseActivity = new SupabaseActivityRepository()
-      const supabaseUserSettings = new SupabaseUserSettingsRepository()
+        const supabaseSession = new SupabaseSessionRepository()
+        const supabaseBook = new SupabaseBookRepository()
+        const supabaseActivity = new SupabaseActivityRepository()
+        const supabaseUserSettings = new SupabaseUserSettingsRepository()
 
-      const remoteRepos: RemoteRepositories = {
-        sessionRepo: supabaseSession,
-        bookRepo: supabaseBook,
-        activityRepo: supabaseActivity,
-        userSettingsRepo: supabaseUserSettings,
-      }
-
-      const dispatchers = createDispatchers(remoteRepos)
-
-      const monitor = new ConnectionMonitor()
-      monitor.start()
-
-      const syncWorker = new SyncWorker(store, dispatchers, {
-        isOnline: () => monitor.isOnline(),
-      })
-
-      const offlineSession = new OfflineSessionRepository(store, syncWorker)
-      const offlineBook = new OfflineBookRepository(store, syncWorker)
-      const offlineActivity = new OfflineActivityRepository(store, syncWorker)
-      const offlineUserSettings = new OfflineUserSettingsRepository(store, syncWorker)
-
-      const createdRepos: Omit<Repositories, 'bootstrapDone' | 'syncNow'> = {
-        sessionRepo: offlineSession,
-        bookRepo: offlineBook,
-        activityRepo: offlineActivity,
-        userSettingsRepo: offlineUserSettings,
-        syncWorker,
-        localStore: store,
-        connectionMonitor: monitor,
-        remoteRepos,
-      }
-
-      const unsubscribe = monitor.subscribe((online) => {
-        if (online) {
-          const uid = userIdRef.current
-          if (uid) {
-            void runSync(createdRepos, uid)
-          } else {
-            void syncWorker.flush()
-          }
+        const remoteRepos: RemoteRepositories = {
+          sessionRepo: supabaseSession,
+          bookRepo: supabaseBook,
+          activityRepo: supabaseActivity,
+          userSettingsRepo: supabaseUserSettings,
         }
-      })
 
-      const interval = window.setInterval(() => {
-        if (monitor.isOnline()) void syncWorker.flush()
-      }, FLUSH_INTERVAL_MS)
+        const dispatchers = createDispatchers(remoteRepos)
 
-      cleanup = () => {
-        clearInterval(interval)
-        unsubscribe()
-        monitor.stop()
-        store.close()
+        const monitor = new ConnectionMonitor()
+        monitor.start()
+
+        const syncWorker = new SyncWorker(store, dispatchers, {
+          isOnline: () => monitor.isOnline(),
+        })
+
+        const offlineSession = new OfflineSessionRepository(store, syncWorker)
+        const offlineBook = new OfflineBookRepository(store, syncWorker)
+        const offlineActivity = new OfflineActivityRepository(store, syncWorker)
+        const offlineUserSettings = new OfflineUserSettingsRepository(store, syncWorker)
+
+        const createdRepos: Omit<Repositories, 'bootstrapDone' | 'syncNow'> = {
+          sessionRepo: offlineSession,
+          bookRepo: offlineBook,
+          activityRepo: offlineActivity,
+          userSettingsRepo: offlineUserSettings,
+          syncWorker,
+          localStore: store,
+          connectionMonitor: monitor,
+          remoteRepos,
+        }
+
+        const unsubscribe = monitor.subscribe((online) => {
+          if (online) {
+            const uid = userIdRef.current
+            if (uid) {
+              void runSync(createdRepos, uid)
+            } else {
+              void syncWorker.flush()
+            }
+          }
+        })
+
+        const interval = window.setInterval(() => {
+          if (monitor.isOnline()) void syncWorker.flush()
+        }, FLUSH_INTERVAL_MS)
+
+        cleanup = () => {
+          clearInterval(interval)
+          unsubscribe()
+          monitor.stop()
+          store.close()
+        }
+
+        if (cancelled) {
+          cleanup()
+          return
+        }
+
+        setRepos(createdRepos)
+      } catch (err) {
+        console.error('App initialization failed:', err)
+        if (!cancelled) {
+          setInitError(true)
+        }
       }
-
-      if (cancelled) {
-        cleanup()
-        return
-      }
-
-      setRepos(createdRepos)
     }
 
     void init()
@@ -169,7 +179,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       cancelled = true
       cleanup?.()
     }
-  }, [runSync])
+  }, [runSync, initAttempt])
 
   useEffect(() => {
     if (!repos) return
@@ -180,6 +190,28 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setBootstrapDone(false)
     void runSync(repos, user.id)
   }, [user?.id, repos, runSync])
+
+  if (initError) {
+    return (
+      <main className="min-h-screen bg-surface text-on-surface flex items-center justify-center px-6">
+        <div className="max-w-sm w-full bg-surface-container-lowest rounded-2xl border border-outline-variant/20 p-6 text-center space-y-4 shadow-sm">
+          <h1 className="font-headline text-xl font-bold text-on-surface">
+            Не удалось открыть память приложения
+          </h1>
+          <p className="text-sm text-on-surface-variant leading-relaxed">
+            Браузер не дал доступ к локальному хранилищу. Возможно, включён приватный режим или закончилось свободное место на устройстве.
+          </p>
+          <button
+            type="button"
+            onClick={() => setInitAttempt((n) => n + 1)}
+            className="w-full py-3 rounded-xl bg-primary text-on-primary font-semibold text-sm active:scale-[0.98] transition-all"
+          >
+            Повторить
+          </button>
+        </div>
+      </main>
+    )
+  }
 
   if (!repos) return null
   return (

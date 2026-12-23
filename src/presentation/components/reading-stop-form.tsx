@@ -1,5 +1,6 @@
 import { useState, FormEvent } from 'react'
 import { BookCompletionFlow } from '@/presentation/components/book-completion-flow'
+import { Icon } from '@/presentation/components/icon'
 
 interface ReadingStopFormProps {
   bookTitle: string
@@ -76,10 +77,10 @@ export function ReadingStopForm({ bookTitle, sessionMs, lastPage, totalPages, on
       <div className="py-10 text-center">
         <div className="mb-6 relative inline-block">
           <div className="w-32 h-32 rounded-full bg-gradient-to-tr from-primary to-primary-container flex items-center justify-center mx-auto shadow-sm">
-            <span className="material-symbols-outlined text-white text-5xl" style={{ fontVariationSettings: "'FILL' 1" }}>check_circle</span>
+            <Icon name="check_circle" className="text-white text-5xl" filled />
           </div>
           <div className="absolute -bottom-2 -right-2 bg-surface-container-lowest p-2 rounded-xl shadow-md">
-            <span className="material-symbols-outlined text-primary text-xl">auto_stories</span>
+            <Icon name="auto_stories" className="text-primary text-xl" />
           </div>
         </div>
         <h2 className="font-headline text-3xl font-bold text-on-surface mb-2 tracking-tight">Сессия завершена</h2>
@@ -122,7 +123,7 @@ export function ReadingStopForm({ bookTitle, sessionMs, lastPage, totalPages, on
               required
             />
             <div className="absolute right-4 text-on-surface-variant/50 flex items-center gap-1">
-              <span className="material-symbols-outlined text-lg">auto_stories</span>
+              <Icon name="auto_stories" className="text-lg" />
             </div>
           </div>
           {error && <p className="text-error text-xs font-medium mt-2">{error}</p>}

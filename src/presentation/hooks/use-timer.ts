@@ -7,13 +7,20 @@ import { stopTimer } from '@/application/usecases/stop-timer'
 import { getElapsedMs, isExpired, pauseSession, resumeSession } from '@/domain/entities/session'
 import { createReadingDetails } from '@/domain/entities/reading-details'
 
-export function useTimer() {
+export interface UseTimerOptions {
+  onExpired?: () => void | Promise<void>
+}
+
+export function useTimer(options: UseTimerOptions = {}) {
   const { user } = useAuth()
   const { sessionRepo, localStore } = useRepositories()
   const [activeSession, setActiveSession] = useState<SessionData | null>(null)
   const [elapsedMs, setElapsedMs] = useState(0)
   const intervalRef = useRef<number | null>(null)
+  const stoppingExpiredRef = useRef(false)
   const handleStopRef = useRef<((readingDetails?: { bookId: string; endPage: number; comment: string | null }) => Promise<SessionData | undefined>) | null>(null)
+  const onExpiredRef = useRef(options.onExpired)
+  onExpiredRef.current = options.onExpired
 
   useEffect(() => {
     if (!user) {
@@ -42,17 +49,31 @@ export function useTimer() {
 
   const startTicking = useCallback((session: SessionData) => {
     if (intervalRef.current) clearInterval(intervalRef.current)
+    stoppingExpiredRef.current = false
 
     function tick() {
       if (isExpired(session)) {
-        handleStopRef.current?.()
+        if (stoppingExpiredRef.current) return
+        stoppingExpiredRef.current = true
+        if (intervalRef.current) {
+          clearInterval(intervalRef.current)
+          intervalRef.current = null
+        }
+        setElapsedMs(getElapsedMs(session))
+        if (onExpiredRef.current) {
+          void onExpiredRef.current()
+        } else {
+          void handleStopRef.current?.()
+        }
         return
       }
       setElapsedMs(getElapsedMs(session))
     }
 
     tick()
-    intervalRef.current = window.setInterval(tick, 1000)
+    if (!stoppingExpiredRef.current) {
+      intervalRef.current = window.setInterval(tick, 1000)
+    }
   }, [])
 
   const stopTicking = useCallback(() => {
@@ -64,6 +85,7 @@ export function useTimer() {
 
   useEffect(() => {
     if (!activeSession) {
+      stoppingExpiredRef.current = false
       setElapsedMs(0)
       stopTicking()
       return

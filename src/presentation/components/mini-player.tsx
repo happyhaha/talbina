@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useReadingTimer } from '@/presentation/providers/reading-timer-provider'
 import { ReadingStopForm } from '@/presentation/components/reading-stop-form'
+import { Icon } from '@/presentation/components/icon'
 
 function formatTime(ms: number): string {
   const totalSeconds = Math.floor(ms / 1000)
@@ -64,9 +65,7 @@ export function MiniPlayer() {
               onClick={async () => { setBusy(true); try { await (isPaused ? resumeReading : pauseReading)() } finally { setBusy(false) } }}
               className="w-9 h-9 rounded-full bg-on-primary/20 flex items-center justify-center shrink-0 active:scale-90 transition-all disabled:opacity-50"
             >
-              <span className="material-symbols-outlined text-on-primary text-lg" style={{ fontVariationSettings: "'FILL' 1" }}>
-                {isPaused ? 'play_arrow' : 'pause'}
-              </span>
+              <Icon name={isPaused ? 'play_arrow' : 'pause'} className="text-on-primary text-lg" filled />
             </button>
 
             {/* Stop button */}
@@ -75,7 +74,7 @@ export function MiniPlayer() {
               onClick={async () => { setBusy(true); try { await stopReading() } finally { setBusy(false) } }}
               className="w-9 h-9 rounded-full bg-on-primary/20 flex items-center justify-center shrink-0 active:scale-90 transition-all disabled:opacity-50"
             >
-              <span className="material-symbols-outlined text-on-primary text-lg" style={{ fontVariationSettings: "'FILL' 1" }}>stop</span>
+              <Icon name="stop" className="text-on-primary text-lg" filled />
             </button>
           </div>
         </div>

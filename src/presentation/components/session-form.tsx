@@ -1,4 +1,5 @@
 import { useState, FormEvent } from 'react'
+import { getTodayLocalDate } from '@/domain/utils/local-date'
 
 export interface SessionFormValues {
   date: string
@@ -18,10 +19,7 @@ interface SessionFormProps {
   onCancel: () => void
 }
 
-const today = () => {
-  const d = new Date()
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-}
+const today = getTodayLocalDate
 
 export function SessionForm({ mode, bookTitle, totalPages, initial, onSubmit, onDelete, onCancel }: SessionFormProps) {
   const [date, setDate] = useState(initial.date ?? today())

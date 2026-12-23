@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Icon } from '@/presentation/components/icon'
 
 interface BookQuizProps {
   onComplete: (title: string, author: string, totalPages: number, currentPage: number) => void
@@ -55,7 +56,7 @@ export function BookQuiz({ onComplete, onCancel }: BookQuizProps) {
       {step === 'title' && (
         <div className="w-full max-w-md space-y-8 text-center">
           <div>
-            <span className="material-symbols-outlined text-primary text-4xl mb-4 block">auto_stories</span>
+            <Icon name="auto_stories" className="text-primary text-4xl mb-4 mx-auto" />
             <h2 className="font-headline text-2xl font-bold text-on-surface tracking-tight">Как называется книга?</h2>
           </div>
           <input
@@ -84,7 +85,7 @@ export function BookQuiz({ onComplete, onCancel }: BookQuizProps) {
       {step === 'author' && (
         <div className="w-full max-w-md space-y-8 text-center">
           <div>
-            <span className="material-symbols-outlined text-primary text-4xl mb-4 block">person</span>
+            <Icon name="person" className="text-primary text-4xl mb-4 mx-auto" />
             <h2 className="font-headline text-2xl font-bold text-on-surface tracking-tight">Кто автор?</h2>
             <p className="text-on-surface-variant text-sm mt-2">{title}</p>
           </div>
@@ -114,7 +115,7 @@ export function BookQuiz({ onComplete, onCancel }: BookQuizProps) {
       {step === 'pages' && (
         <div className="w-full max-w-md space-y-8 text-center">
           <div>
-            <span className="material-symbols-outlined text-primary text-4xl mb-4 block">menu_book</span>
+            <Icon name="menu_book" className="text-primary text-4xl mb-4 mx-auto" />
             <h2 className="font-headline text-2xl font-bold text-on-surface tracking-tight">Сколько в ней страниц?</h2>
             <p className="text-on-surface-variant text-sm mt-2">{title} — {author}</p>
           </div>
@@ -146,7 +147,7 @@ export function BookQuiz({ onComplete, onCancel }: BookQuizProps) {
       {step === 'started' && (
         <div className="w-full max-w-md space-y-8 text-center">
           <div>
-            <span className="material-symbols-outlined text-primary text-4xl mb-4 block">bookmark</span>
+            <Icon name="bookmark" className="text-primary text-4xl mb-4 mx-auto" />
             <h2 className="font-headline text-2xl font-bold text-on-surface tracking-tight">Вы её уже начали читать?</h2>
             <p className="text-on-surface-variant text-sm mt-2">{title} — {author} — {totalPages} стр.</p>
           </div>
@@ -174,7 +175,7 @@ export function BookQuiz({ onComplete, onCancel }: BookQuizProps) {
       {step === 'current-page' && (
         <div className="w-full max-w-md space-y-8 text-center">
           <div>
-            <span className="material-symbols-outlined text-primary text-4xl mb-4 block">bookmark_added</span>
+            <Icon name="bookmark_added" className="text-primary text-4xl mb-4 mx-auto" />
             <h2 className="font-headline text-2xl font-bold text-on-surface tracking-tight">На какой вы странице?</h2>
             <p className="text-on-surface-variant text-sm mt-2">{title} — {totalPages} стр.</p>
           </div>

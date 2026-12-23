@@ -6,6 +6,7 @@ import { calculateTotalTime } from '@/domain/services/total-time-calculator'
 import { calculateStreak } from '@/domain/services/streak-calculator'
 import { SessionData, ReadingDetailsData } from '@/domain/types'
 import { PageHintBanner } from '@/presentation/components/page-hint-banner'
+import { formatLocalDate, getTodayLocalDate, parseLocalDate } from '@/domain/utils/local-date'
 
 function formatDuration(ms: number): string {
   const minutes = Math.round(ms / 60000)
@@ -22,13 +23,13 @@ function getWeekRange(): [string, string] {
   monday.setDate(now.getDate() - ((dayOfWeek + 6) % 7))
   const sunday = new Date(monday)
   sunday.setDate(monday.getDate() + 6)
-  return [monday.toISOString().slice(0, 10), sunday.toISOString().slice(0, 10)]
+  return [formatLocalDate(monday), formatLocalDate(sunday)]
 }
 
 function getMonthRange(): [string, string] {
   const now = new Date()
-  const from = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().slice(0, 10)
-  const to = new Date(now.getFullYear(), now.getMonth() + 1, 0).toISOString().slice(0, 10)
+  const from = formatLocalDate(new Date(now.getFullYear(), now.getMonth(), 1))
+  const to = formatLocalDate(new Date(now.getFullYear(), now.getMonth() + 1, 0))
   return [from, to]
 }
 
@@ -36,7 +37,7 @@ function getLast30DaysRange(): [string, string] {
   const now = new Date()
   const from = new Date(now)
   from.setDate(now.getDate() - 29)
-  return [from.toISOString().slice(0, 10), now.toISOString().slice(0, 10)]
+  return [formatLocalDate(from), formatLocalDate(now)]
 }
 
 function getLast30Days(): string[] {
@@ -45,7 +46,7 @@ function getLast30Days(): string[] {
   for (let i = 29; i >= 0; i--) {
     const d = new Date(now)
     d.setDate(now.getDate() - i)
-    days.push(d.toISOString().slice(0, 10))
+    days.push(formatLocalDate(d))
   }
   return days
 }
@@ -103,7 +104,9 @@ export function ProgressPage() {
   }, [user, sessionRepo, localStore])
 
   const now = new Date()
-  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
+  const today = getTodayLocalDate()
+  const currentMonth = now.getMonth() + 1
+  const currentYear = now.getFullYear()
 
   const weekMs = calculateTotalTime(weekSessions)
   const monthMs = calculateTotalTime(monthSessions)
@@ -112,12 +115,13 @@ export function ProgressPage() {
 
   const streak = calculateStreak(allSessions, today)
 
-  // finished books this month
-  const [monthFrom, monthTo] = getMonthRange()
+  // finished books this month (prefer explicit readMonth/readYear)
   const finishedThisMonth = finishedBooks.filter((b) => {
+    if (b.readMonth != null && b.readYear != null) {
+      return b.readMonth === currentMonth && b.readYear === currentYear
+    }
     if (!b.finishedAt) return false
-    const d = b.finishedAt.toISOString().slice(0, 10)
-    return d >= monthFrom && d <= monthTo
+    return b.finishedAt.getMonth() + 1 === currentMonth && b.finishedAt.getFullYear() === currentYear
   }).length
 
   // calendar heatmap with intensity
@@ -145,7 +149,7 @@ export function ProgressPage() {
   ]
 
   // pad to start on Monday
-  const firstDayOfWeek = (new Date(last30Days[0]).getDay() + 6) % 7 // 0=Mon
+  const firstDayOfWeek = (parseLocalDate(last30Days[0]).getDay() + 6) % 7 // 0=Mon
   const paddedDays: (string | null)[] = [
     ...Array(firstDayOfWeek).fill(null),
     ...last30Days,

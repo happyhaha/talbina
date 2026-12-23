@@ -1,5 +1,6 @@
 import { SessionData, UserId, ActivityId } from '@/domain/types'
 import { AUTO_LIMIT_MS } from '@/domain/constants'
+import { formatLocalDate } from '@/domain/utils/local-date'
 
 interface CreateSessionInput {
   userId: UserId
@@ -7,7 +8,7 @@ interface CreateSessionInput {
 }
 
 function formatDate(date: Date): string {
-  return date.toISOString().slice(0, 10)
+  return formatLocalDate(date)
 }
 
 export function createSession(input: CreateSessionInput): SessionData {
