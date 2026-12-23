@@ -23,21 +23,42 @@ export function UserSettingsProvider({ children }: { children: React.ReactNode }
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    if (!user) { setLoading(false); return }
+    if (!user) {
+      setWelcomeSeen(null)
+      setDismissedHints([])
+      setCreatedAt(null)
+      setLoading(false)
+      return
+    }
     let cancelled = false
 
-    const apply = (settings: UserSettingsData | null) => {
+    const apply = (settings: UserSettingsData | null, fallbackWelcomeSeen = false) => {
       if (cancelled) return
       if (settings) {
         setWelcomeSeen(settings.welcomeSeen)
         setDismissedHints(settings.dismissedHints)
         setCreatedAt(settings.createdAt)
       } else {
-        setWelcomeSeen(false)
+        setWelcomeSeen(fallbackWelcomeSeen)
         setDismissedHints([])
         setCreatedAt(null)
       }
       setLoading(false)
+    }
+
+    const hasExistingLocalUserData = async (): Promise<boolean> => {
+      try {
+        const meta = await localStore.get('meta', 'currentUserId')
+        if (meta?.value === user.id) return true
+        const [books, sessions, activities] = await Promise.all([
+          localStore.getByIndex('books', 'by-user', user.id),
+          localStore.getByIndex('sessions', 'by-user', user.id),
+          localStore.getByIndex('activities', 'by-user', user.id),
+        ])
+        return books.length > 0 || sessions.length > 0 || activities.length > 0
+      } catch {
+        return false
+      }
     }
 
     const load = async () => {
@@ -48,7 +69,8 @@ export function UserSettingsProvider({ children }: { children: React.ReactNode }
         return
       }
       if (!connectionMonitor.isOnline()) {
-        apply(null)
+        const hasLocal = await hasExistingLocalUserData()
+        apply(null, hasLocal)
         return
       }
       try {
@@ -56,15 +78,32 @@ export function UserSettingsProvider({ children }: { children: React.ReactNode }
         if (cancelled) return
         if (remote) {
           await localStore.put('user_settings', remote)
+          apply(remote)
+          return
         }
-        apply(remote)
+        const hasLocal = await hasExistingLocalUserData()
+        apply(null, hasLocal)
       } catch {
-        apply(null)
+        const hasLocal = await hasExistingLocalUserData()
+        apply(null, hasLocal)
       }
     }
 
     void load()
-    return () => { cancelled = true }
+
+    const unsubscribe = localStore.subscribe((store) => {
+      if (store === 'user_settings' || store === '*') {
+        void userSettingsRepo.get(user.id).then((updated) => {
+          if (cancelled || !updated) return
+          apply(updated)
+        })
+      }
+    })
+
+    return () => {
+      cancelled = true
+      unsubscribe()
+    }
   }, [user, userSettingsRepo, remoteRepos, localStore, connectionMonitor])
 
   const markWelcomeSeen = useCallback(async () => {

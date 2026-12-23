@@ -65,7 +65,7 @@ function pluralizeDays(n: number): string {
 
 export function ProgressPage() {
   const { user } = useAuth()
-  const { sessionRepo } = useRepositories()
+  const { sessionRepo, localStore } = useRepositories()
   const { finishedBooks } = useBooks()
 
   const [weekSessions, setWeekSessions] = useState<SessionData[]>([])
@@ -77,17 +77,30 @@ export function ProgressPage() {
 
   useEffect(() => {
     if (!user) return
-    const [weekFrom, weekTo] = getWeekRange()
-    const [monthFrom, monthTo] = getMonthRange()
-    const [calFrom, calTo] = getLast30DaysRange()
+    let active = true
+    const load = () => {
+      const [weekFrom, weekTo] = getWeekRange()
+      const [monthFrom, monthTo] = getMonthRange()
+      const [calFrom, calTo] = getLast30DaysRange()
 
-    sessionRepo.getByDateRange(user.id, weekFrom, weekTo).then(setWeekSessions)
-    sessionRepo.getByDateRange(user.id, monthFrom, monthTo).then(setMonthSessions)
-    sessionRepo.getByDateRange(user.id, '2000-01-01', '2099-12-31').then(setAllSessions)
-    sessionRepo.getByDateRange(user.id, calFrom, calTo).then(setCalendarSessions)
-    sessionRepo.getReadingDetailsByDateRange(user.id, weekFrom, weekTo).then(setWeekDetails)
-    sessionRepo.getReadingDetailsByDateRange(user.id, monthFrom, monthTo).then(setMonthDetails)
-  }, [user, sessionRepo])
+      sessionRepo.getByDateRange(user.id, weekFrom, weekTo).then((d) => { if (active) setWeekSessions(d) }).catch(() => {})
+      sessionRepo.getByDateRange(user.id, monthFrom, monthTo).then((d) => { if (active) setMonthSessions(d) }).catch(() => {})
+      sessionRepo.getByDateRange(user.id, '2000-01-01', '2099-12-31').then((d) => { if (active) setAllSessions(d) }).catch(() => {})
+      sessionRepo.getByDateRange(user.id, calFrom, calTo).then((d) => { if (active) setCalendarSessions(d) }).catch(() => {})
+      sessionRepo.getReadingDetailsByDateRange(user.id, weekFrom, weekTo).then((d) => { if (active) setWeekDetails(d) }).catch(() => {})
+      sessionRepo.getReadingDetailsByDateRange(user.id, monthFrom, monthTo).then((d) => { if (active) setMonthDetails(d) }).catch(() => {})
+    }
+    load()
+    const unsubscribe = localStore.subscribe((store) => {
+      if (store === 'sessions' || store === 'reading_details' || store === '*') {
+        load()
+      }
+    })
+    return () => {
+      active = false
+      unsubscribe()
+    }
+  }, [user, sessionRepo, localStore])
 
   const now = new Date()
   const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`

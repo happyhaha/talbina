@@ -132,6 +132,49 @@ describe('bootstrapPull', () => {
     await bootstrapPull(store, makeRepos({ activities: [remote] }), 'u1')
     expect(await store.get('activities', 'a-new')).toEqual(remote)
   })
+
+  it('удаляет локальные записи, удалённые на сервере, когда pending_writes пуст', async () => {
+    await store.put('meta', { key: 'currentUserId', value: 'u1' })
+    await store.put('books', makeBook('b-deleted', 'u1'))
+    await store.put('books', makeBook('b-kept', 'u1'))
+    await store.put('sessions', makeSession('s-deleted', 'u1'))
+    await store.put('reading_details', makeDetails('s-deleted', 'b-deleted'))
+
+    await bootstrapPull(
+      store,
+      makeRepos({ books: [makeBook('b-kept', 'u1')], sessions: [], details: [] }),
+      'u1',
+    )
+
+    expect(await store.get('books', 'b-deleted')).toBeUndefined()
+    expect(await store.get('books', 'b-kept')).toBeDefined()
+    expect(await store.get('sessions', 's-deleted')).toBeUndefined()
+    expect(await store.get('reading_details', 's-deleted')).toBeUndefined()
+  })
+
+  it('не удаляет локальные записи, пока pending_writes не пуст', async () => {
+    await store.put('meta', { key: 'currentUserId', value: 'u1' })
+    await store.put('books', makeBook('b-local-new', 'u1'))
+    await store.put('pending_writes', {
+      id: 'pw-1',
+      type: 'book.save',
+      payload: makeBook('b-local-new', 'u1'),
+      createdAt: 1,
+      retries: 0,
+      lastError: null,
+    })
+
+    await bootstrapPull(store, makeRepos({ books: [] }), 'u1')
+
+    expect(await store.get('books', 'b-local-new')).toBeDefined()
+  })
+
+  it('запрашивает полную историю сессий без обрезки по 1 году', async () => {
+    const repos = makeRepos()
+    await bootstrapPull(store, repos, 'u1')
+    expect(repos.sessionRepo.getByDateRange).toHaveBeenCalledWith('u1', '2000-01-01', '2099-12-31')
+    expect(repos.sessionRepo.getReadingDetailsByDateRange).toHaveBeenCalledWith('u1', '2000-01-01', '2099-12-31')
+  })
 })
 
 function makeActivity(id: string, userId: string): ActivityData {

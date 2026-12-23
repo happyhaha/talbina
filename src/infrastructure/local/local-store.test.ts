@@ -169,4 +169,20 @@ describe('LocalStore', () => {
     expect(await store.getAll('pending_writes')).toHaveLength(0)
     expect(await store.getAll('meta')).toHaveLength(0)
   })
+
+  it('notifies subscribers on put, delete, clear, and clearAll and stops after unsubscribe', async () => {
+    const events: string[] = []
+    const unsubscribe = store.subscribe((name) => events.push(name))
+
+    await store.put('books', makeBook({ id: 'b1' }))
+    await store.delete('books', 'b1')
+    await store.clear('activities')
+    await store.clearAll()
+
+    expect(events).toEqual(['books', 'books', 'activities', '*'])
+
+    unsubscribe()
+    await store.put('books', makeBook({ id: 'b2' }))
+    expect(events).toHaveLength(4)
+  })
 })

@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { ActivityData } from '@/domain/types'
 import { useRepositories } from '@/presentation/providers/app-provider'
 import { useAuth } from './use-auth'
@@ -7,10 +7,11 @@ import { addSystemActivityUseCase } from '@/application/usecases/add-system-acti
 
 export function useActivities() {
   const { user } = useAuth()
-  const { activityRepo } = useRepositories()
+  const { activityRepo, localStore, bootstrapDone } = useRepositories()
   const [activities, setActivities] = useState<ActivityData[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<Error | null>(null)
+  const creatingReadingRef = useRef(false)
 
   const refresh = useCallback(async () => {
     if (!user) return
@@ -25,16 +26,41 @@ export function useActivities() {
     }
   }, [user, activityRepo])
 
-  useEffect(() => { refresh() }, [refresh])
-
-  // Автоматически создаём активность "Чтение" если её нет
   useEffect(() => {
-    if (loading || !user) return
+    void refresh()
+    return localStore.subscribe((store) => {
+      if (store === 'activities' || store === '*') {
+        void refresh()
+      }
+    })
+  }, [refresh, localStore])
+
+  // Автоматически создаём активность "Чтение" только после завершения первой синхронизации
+  useEffect(() => {
+    if (!bootstrapDone || loading || !user || creatingReadingRef.current) return
     const hasReading = activities.some((a) => a.type === 'reading')
-    if (!hasReading) {
-      addSystemActivityUseCase(activityRepo, user.id, 'Чтение').then(refresh).catch(() => {})
+    if (hasReading) return
+    let cancelled = false
+    creatingReadingRef.current = true
+    activityRepo
+      .getAll(user.id)
+      .then(async (latest) => {
+        if (cancelled) return
+        if (latest.some((a) => a.type === 'reading')) {
+          setActivities(latest)
+          return
+        }
+        await addSystemActivityUseCase(activityRepo, user.id, 'Чтение')
+        await refresh()
+      })
+      .catch(() => {})
+      .finally(() => {
+        creatingReadingRef.current = false
+      })
+    return () => {
+      cancelled = true
     }
-  }, [loading, user, activities, activityRepo, refresh])
+  }, [bootstrapDone, loading, user, activities, activityRepo, refresh])
 
   const createActivity = useCallback(async (name: string, icon: string) => {
     if (!user) return

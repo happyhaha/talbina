@@ -9,16 +9,36 @@ import { createReadingDetails } from '@/domain/entities/reading-details'
 
 export function useTimer() {
   const { user } = useAuth()
-  const { sessionRepo } = useRepositories()
+  const { sessionRepo, localStore } = useRepositories()
   const [activeSession, setActiveSession] = useState<SessionData | null>(null)
   const [elapsedMs, setElapsedMs] = useState(0)
   const intervalRef = useRef<number | null>(null)
   const handleStopRef = useRef<((readingDetails?: { bookId: string; endPage: number; comment: string | null }) => Promise<SessionData | undefined>) | null>(null)
 
   useEffect(() => {
-    if (!user) return
-    sessionRepo.getActive(user.id).then(setActiveSession).catch(() => {})
-  }, [user, sessionRepo])
+    if (!user) {
+      setActiveSession(null)
+      return
+    }
+    let active = true
+    const loadActive = () => {
+      sessionRepo.getActive(user.id)
+        .then((session) => {
+          if (active) setActiveSession(session)
+        })
+        .catch(() => {})
+    }
+    loadActive()
+    const unsubscribe = localStore.subscribe((store) => {
+      if (store === 'sessions' || store === '*') {
+        loadActive()
+      }
+    })
+    return () => {
+      active = false
+      unsubscribe()
+    }
+  }, [user, sessionRepo, localStore])
 
   const startTicking = useCallback((session: SessionData) => {
     if (intervalRef.current) clearInterval(intervalRef.current)

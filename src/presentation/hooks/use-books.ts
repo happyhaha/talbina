@@ -12,7 +12,7 @@ import {
 
 export function useBooks() {
   const { user } = useAuth()
-  const { bookRepo } = useRepositories()
+  const { bookRepo, localStore } = useRepositories()
   const [books, setBooks] = useState<BookData[]>([])
   const [loading, setLoading] = useState(true)
 
@@ -23,7 +23,14 @@ export function useBooks() {
     setLoading(false)
   }, [user, bookRepo])
 
-  useEffect(() => { refresh() }, [refresh])
+  useEffect(() => {
+    void refresh()
+    return localStore.subscribe((store) => {
+      if (store === 'books' || store === '*') {
+        void refresh()
+      }
+    })
+  }, [refresh, localStore])
 
   const createBook = useCallback(async (title: string, author?: string, totalPages?: number, initialPage?: number): Promise<string | undefined> => {
     if (!user) return

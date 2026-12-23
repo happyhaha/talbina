@@ -24,15 +24,32 @@ export function ReadingPage() {
   const navigate = useNavigate()
   const { user } = useAuth()
   const { activeBooks, loading, createBook } = useBooks()
-  const { sessionRepo } = useRepositories()
+  const { sessionRepo, localStore } = useRepositories()
   const { startReading, isRunning } = useReadingTimer()
   const [allReadingDetails, setAllReadingDetails] = useState<ReadingDetailsData[]>([])
   const [showQuiz, setShowQuiz] = useState(false)
 
   useEffect(() => {
     if (!user) return
-    sessionRepo.getReadingDetailsByDateRange(user.id, '2000-01-01', '2099-12-31').then(setAllReadingDetails)
-  }, [user, sessionRepo, activeBooks])
+    let active = true
+    const load = () => {
+      sessionRepo.getReadingDetailsByDateRange(user.id, '2000-01-01', '2099-12-31')
+        .then((details) => {
+          if (active) setAllReadingDetails(details)
+        })
+        .catch(() => {})
+    }
+    load()
+    const unsubscribe = localStore.subscribe((store) => {
+      if (store === 'sessions' || store === 'reading_details' || store === '*') {
+        load()
+      }
+    })
+    return () => {
+      active = false
+      unsubscribe()
+    }
+  }, [user, sessionRepo, localStore, activeBooks])
 
   function handlePlay(bookId: string) {
     const startPage = getLastPage(bookId, activeBooks, allReadingDetails)

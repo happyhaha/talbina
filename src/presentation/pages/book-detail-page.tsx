@@ -91,7 +91,7 @@ export function BookDetailPage() {
   const navigate = useNavigate()
   const { user } = useAuth()
   const { books, updateBookFields, finishBook, deleteBook, refresh } = useBooks()
-  const { sessionRepo } = useRepositories()
+  const { sessionRepo, localStore } = useRepositories()
   const { startReading, isRunning, showStopForm } = useReadingTimer()
   const { activeActivities } = useActivities()
 
@@ -130,19 +130,32 @@ export function BookDetailPage() {
 
   useEffect(() => {
     if (!user || !bookId) return
-    sessionRepo.getReadingDetailsByDateRange(user.id, '2000-01-01', '2099-12-31').then(async (allDetails) => {
-      const bookDetails = allDetails.filter((d) => d.bookId === bookId)
-      const entries = await Promise.all(
-        bookDetails.map(async (details) => {
-          const session = await sessionRepo.getById(details.sessionId)
-          return session ? { session, details } : null
-        })
-      )
-      const valid = entries.filter((e): e is DiaryEntry => e !== null)
-      valid.sort((a, b) => b.session.startedAt.getTime() - a.session.startedAt.getTime())
-      setDiaryEntries(valid)
+    let active = true
+    const loadDiary = () => {
+      sessionRepo.getReadingDetailsByDateRange(user.id, '2000-01-01', '2099-12-31').then(async (allDetails) => {
+        const bookDetails = allDetails.filter((d) => d.bookId === bookId)
+        const entries = await Promise.all(
+          bookDetails.map(async (details) => {
+            const session = await sessionRepo.getById(details.sessionId)
+            return session ? { session, details } : null
+          })
+        )
+        const valid = entries.filter((e): e is DiaryEntry => e !== null)
+        valid.sort((a, b) => b.session.startedAt.getTime() - a.session.startedAt.getTime())
+        if (active) setDiaryEntries(valid)
+      }).catch(() => {})
+    }
+    loadDiary()
+    const unsubscribe = localStore.subscribe((store) => {
+      if (store === 'sessions' || store === 'reading_details' || store === '*') {
+        loadDiary()
+      }
     })
-  }, [user, bookId, sessionRepo, isRunning, showStopForm, diaryReloadKey])
+    return () => {
+      active = false
+      unsubscribe()
+    }
+  }, [user, bookId, sessionRepo, localStore, isRunning, showStopForm, diaryReloadKey])
 
   function getLastPage(): number {
     if (!book) return 0

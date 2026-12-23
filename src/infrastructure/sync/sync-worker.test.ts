@@ -138,4 +138,52 @@ describe('SyncWorker', () => {
     await store.put('pending_writes', createPendingWrite('session.save', {}))
     expect(await worker.getPendingCount()).toBe(2)
   })
+
+  it('в офлайне не отправляет запросы и не увеличивает retries / syncFailed', async () => {
+    const saveMock = vi.fn().mockResolvedValue(undefined)
+    worker = new SyncWorker(store, { 'session.save': saveMock }, { isOnline: () => false })
+    await store.put('pending_writes', createPendingWrite('session.save', { id: 's1' }))
+
+    await worker.flush()
+
+    expect(saveMock).not.toHaveBeenCalled()
+    const remaining = await store.getAll('pending_writes')
+    expect(remaining).toHaveLength(1)
+    expect(remaining[0].retries).toBe(0)
+    expect(await worker.getSyncFailed()).toBe(false)
+  })
+
+  it('карантин: одна битая запись (retries >= 3) не блокирует новые записи', async () => {
+    const saveMock = vi.fn().mockResolvedValue(undefined)
+    worker = new SyncWorker(store, { 'session.save': saveMock })
+    const bad = { ...createPendingWrite('session.save', { id: 'bad' }), createdAt: 1000, retries: 3, lastError: '409 conflict' }
+    const good = { ...createPendingWrite('session.save', { id: 'good' }), createdAt: 2000 }
+    await store.put('pending_writes', bad)
+    await store.put('pending_writes', good)
+
+    await worker.flush()
+
+    expect(saveMock).toHaveBeenCalledTimes(1)
+    expect(saveMock).toHaveBeenCalledWith({ id: 'good' })
+    const remaining = await store.getAll('pending_writes')
+    expect(remaining).toHaveLength(1)
+    expect(remaining[0].id).toBe(bad.id)
+    expect(await worker.getFailedCount()).toBe(1)
+    expect(await worker.getSyncFailed()).toBe(true)
+  })
+
+  it('retryFailed сбрасывает карантин и повторно отправляет запись', async () => {
+    const saveMock = vi.fn().mockResolvedValue(undefined)
+    worker = new SyncWorker(store, { 'session.save': saveMock })
+    const bad = { ...createPendingWrite('session.save', { id: 'retry-me' }), retries: 3, lastError: 'err' }
+    await store.put('pending_writes', bad)
+    await store.put('meta', { key: 'syncFailed', value: true })
+
+    await worker.retryFailed()
+
+    expect(saveMock).toHaveBeenCalledWith({ id: 'retry-me' })
+    expect(await store.getAll('pending_writes')).toEqual([])
+    expect(await worker.getFailedCount()).toBe(0)
+    expect(await worker.getSyncFailed()).toBe(false)
+  })
 })

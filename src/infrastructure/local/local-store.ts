@@ -11,8 +11,29 @@ const ALL_STORES: StoreNames<TalbinaSchema>[] = [
   'user_settings',
 ]
 
+export type StoreChangeEvent = StoreNames<TalbinaSchema> | '*'
+export type StoreChangeListener = (store: StoreChangeEvent) => void
+
 export class LocalStore {
   private db: IDBPDatabase<TalbinaSchema> | null = null
+  private listeners = new Set<StoreChangeListener>()
+
+  subscribe(listener: StoreChangeListener): () => void {
+    this.listeners.add(listener)
+    return () => {
+      this.listeners.delete(listener)
+    }
+  }
+
+  private emit(store: StoreChangeEvent): void {
+    this.listeners.forEach((listener) => {
+      try {
+        listener(store)
+      } catch (err) {
+        console.error('LocalStore listener failed:', err)
+      }
+    })
+  }
 
   async open(): Promise<void> {
     this.db = await openDB<TalbinaSchema>(DB_NAME, DB_VERSION, {
@@ -82,6 +103,7 @@ export class LocalStore {
     value: StoreValue<TalbinaSchema, S>,
   ): Promise<void> {
     await this.requireDb().put(store, value)
+    this.emit(store)
   }
 
   async delete<S extends StoreNames<TalbinaSchema>>(
@@ -89,10 +111,12 @@ export class LocalStore {
     key: StoreKey<TalbinaSchema, S>,
   ): Promise<void> {
     await this.requireDb().delete(store, key)
+    this.emit(store)
   }
 
   async clear<S extends StoreNames<TalbinaSchema>>(store: S): Promise<void> {
     await this.requireDb().clear(store)
+    this.emit(store)
   }
 
   async clearAll(): Promise<void> {
@@ -100,5 +124,6 @@ export class LocalStore {
     const tx = db.transaction(ALL_STORES, 'readwrite')
     await Promise.all(ALL_STORES.map(name => tx.objectStore(name).clear()))
     await tx.done
+    this.emit('*')
   }
 }

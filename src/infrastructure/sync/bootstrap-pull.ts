@@ -24,18 +24,18 @@ export async function bootstrapPull(
     await store.clearAll()
   }
 
-  const oneYearAgo = new Date()
-  oneYearAgo.setFullYear(oneYearAgo.getFullYear() - 1)
-  const from = oneYearAgo.toISOString().slice(0, 10)
-  const today = new Date().toISOString().slice(0, 10)
+  const from = '2000-01-01'
+  const to = '2099-12-31'
 
   const [activities, books, sessions, readingDetails, userSettings] = await Promise.all([
     repos.activityRepo.getAll(userId),
     repos.bookRepo.getAll(userId),
-    repos.sessionRepo.getByDateRange(userId, from, today),
-    repos.sessionRepo.getReadingDetailsByDateRange(userId, from, today),
+    repos.sessionRepo.getByDateRange(userId, from, to),
+    repos.sessionRepo.getReadingDetailsByDateRange(userId, from, to),
     repos.userSettingsRepo.get(userId),
   ])
+
+  const hasPendingWrites = (await store.getAll('pending_writes')).length > 0
 
   await mergeStore(store, 'activities', activities, a => a.id)
   await mergeStore(store, 'books', books, b => b.id)
@@ -45,8 +45,80 @@ export async function bootstrapPull(
     await mergeStore(store, 'user_settings', [userSettings], s => s.userId)
   }
 
+  if (!hasPendingWrites) {
+    await reconcileDeletions(store, userId, {
+      activities,
+      books,
+      sessions,
+      readingDetails,
+    })
+  }
+
   await store.put('meta', { key: 'currentUserId', value: userId })
   await store.put('meta', { key: 'lastSyncedAt', value: Date.now() })
+}
+
+async function reconcileDeletions(
+  store: LocalStore,
+  userId: UserId,
+  remote: {
+    activities: { id: string }[]
+    books: { id: string }[]
+    sessions: { id: string }[]
+    readingDetails: { sessionId: string }[]
+  },
+): Promise<void> {
+  const remoteBookIds = new Set(remote.books.map((b) => b.id))
+  const remoteActivityIds = new Set(remote.activities.map((a) => a.id))
+  const remoteSessionIds = new Set(remote.sessions.map((s) => s.id))
+  const remoteDetailSessionIds = new Set(remote.readingDetails.map((d) => d.sessionId))
+
+  const [localBooks, localActivities, localSessions] = await Promise.all([
+    store.getByIndex('books', 'by-user', userId),
+    store.getByIndex('activities', 'by-user', userId),
+    store.getByIndex('sessions', 'by-user', userId),
+  ])
+
+  const deletedBookIds = new Set<string>()
+  for (const local of localBooks) {
+    if (!remoteBookIds.has(local.id)) {
+      deletedBookIds.add(local.id)
+      await store.delete('books', local.id)
+    }
+  }
+
+  for (const local of localActivities) {
+    if (!remoteActivityIds.has(local.id)) {
+      await store.delete('activities', local.id)
+    }
+  }
+
+  const deletedSessionIds = new Set<string>()
+  const userSessionIds = new Set<string>()
+  for (const local of localSessions) {
+    userSessionIds.add(local.id)
+    if (!remoteSessionIds.has(local.id)) {
+      deletedSessionIds.add(local.id)
+      await store.delete('sessions', local.id)
+    }
+  }
+
+  const allLocalSessions = await store.getAll('sessions')
+  const knownSessionIds = new Set(allLocalSessions.map((s) => s.id))
+  const localDetails = await store.getAll('reading_details')
+  for (const detail of localDetails) {
+    const belongsToDeletedBook = deletedBookIds.has(detail.bookId)
+    const belongsToDeletedSession = deletedSessionIds.has(detail.sessionId)
+    const belongsToThisUserOrOrphan =
+      userSessionIds.has(detail.sessionId) || !knownSessionIds.has(detail.sessionId)
+    if (
+      belongsToDeletedBook ||
+      belongsToDeletedSession ||
+      (belongsToThisUserOrOrphan && !remoteDetailSessionIds.has(detail.sessionId))
+    ) {
+      await store.delete('reading_details', detail.sessionId)
+    }
+  }
 }
 
 async function mergeStore<

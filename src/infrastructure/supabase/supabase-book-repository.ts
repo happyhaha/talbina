@@ -63,7 +63,8 @@ export class SupabaseBookRepository implements BookRepository {
 
   async delete(bookId: BookId): Promise<void> {
     // Удалить связанные reading_details (FK без CASCADE)
-    await supabase.from('reading_details').delete().eq('book_id', bookId)
+    const { error: detailsError } = await supabase.from('reading_details').delete().eq('book_id', bookId)
+    if (detailsError) throw detailsError
     // Удалить книгу
     const { error } = await supabase.from('books').delete().eq('id', bookId)
     if (error) throw error

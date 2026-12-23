@@ -56,11 +56,29 @@ describe('OfflineBookRepository', () => {
     expect(sync.flush).toHaveBeenCalled()
   })
 
-  it('delete удаляет книгу и ставит tombstone с id', async () => {
+  it('delete удаляет книгу, её reading_details и ставит tombstone с id', async () => {
     const b = makeBook('b1', 'u1')
     await store.put('books', b)
+    await store.put('reading_details', {
+      sessionId: 's1',
+      bookId: 'b1',
+      startPage: 0,
+      endPage: 20,
+      comment: null,
+      updatedAt: new Date('2026-05-01T10:00:00Z'),
+    })
+    await store.put('reading_details', {
+      sessionId: 's2',
+      bookId: 'b2',
+      startPage: 0,
+      endPage: 30,
+      comment: null,
+      updatedAt: new Date('2026-05-01T10:00:00Z'),
+    })
     await repo.delete('b1')
     expect(await store.get('books', 'b1')).toBeUndefined()
+    expect(await store.get('reading_details', 's1')).toBeUndefined()
+    expect(await store.get('reading_details', 's2')).toBeDefined()
     const pending = await store.getAll('pending_writes')
     expect(pending).toHaveLength(1)
     expect(pending[0].type).toBe('book.delete')

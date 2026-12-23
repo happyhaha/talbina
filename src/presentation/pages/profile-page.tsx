@@ -26,8 +26,8 @@ export function ProfilePage() {
       if (!confirmed) return
     }
     try {
-      await signOut()
       await localStore.clearAll()
+      await signOut()
     } catch (err) {
       console.error('Sign out failed:', err)
     }

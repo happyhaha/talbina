@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { SupabaseActivityRepository } from '@/infrastructure/supabase/supabase-activity-repository'
 import { SupabaseSessionRepository } from '@/infrastructure/supabase/supabase-session-repository'
 import { SupabaseBookRepository } from '@/infrastructure/supabase/supabase-book-repository'
@@ -34,6 +34,8 @@ interface Repositories {
   localStore: LocalStore
   connectionMonitor: ConnectionMonitor
   remoteRepos: RemoteRepositories
+  bootstrapDone: boolean
+  syncNow: () => Promise<void>
 }
 
 const RepoContext = createContext<Repositories | null>(null)
@@ -41,8 +43,51 @@ const RepoContext = createContext<Repositories | null>(null)
 const FLUSH_INTERVAL_MS = 30_000
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
-  const [repos, setRepos] = useState<Repositories | null>(null)
+  const [repos, setRepos] = useState<Omit<Repositories, 'bootstrapDone' | 'syncNow'> | null>(null)
+  const [bootstrapDone, setBootstrapDone] = useState(false)
   const { user } = useAuth()
+  const userIdRef = useRef<string | null>(user?.id ?? null)
+  const syncInFlightRef = useRef<Promise<void> | null>(null)
+
+  useEffect(() => {
+    userIdRef.current = user?.id ?? null
+  }, [user?.id])
+
+  const runSync = useCallback(async (
+    targetRepos: Omit<Repositories, 'bootstrapDone' | 'syncNow'>,
+    targetUserId: string,
+  ): Promise<void> => {
+    if (syncInFlightRef.current) {
+      return syncInFlightRef.current
+    }
+    const task = (async () => {
+      if (!targetRepos.connectionMonitor.isOnline()) {
+        setBootstrapDone(true)
+        return
+      }
+      try {
+        // Strict ordering: always flush local pending writes BEFORE pulling remote state
+        await targetRepos.syncWorker.flush()
+        await bootstrapPull(targetRepos.localStore, targetRepos.remoteRepos, targetUserId)
+      } catch (err) {
+        console.error('Sync failed:', err)
+      } finally {
+        setBootstrapDone(true)
+      }
+    })()
+    syncInFlightRef.current = task
+    try {
+      await task
+    } finally {
+      syncInFlightRef.current = null
+    }
+  }, [])
+
+  const syncNow = useCallback(async () => {
+    const uid = userIdRef.current
+    if (!repos || !uid) return
+    await runSync(repos, uid)
+  }, [repos, runSync])
 
   useEffect(() => {
     let cancelled = false
@@ -57,28 +102,52 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       const supabaseActivity = new SupabaseActivityRepository()
       const supabaseUserSettings = new SupabaseUserSettingsRepository()
 
-      const dispatchers = createDispatchers({
+      const remoteRepos: RemoteRepositories = {
         sessionRepo: supabaseSession,
         bookRepo: supabaseBook,
         activityRepo: supabaseActivity,
         userSettingsRepo: supabaseUserSettings,
-      })
-      const syncWorker = new SyncWorker(store, dispatchers)
+      }
+
+      const dispatchers = createDispatchers(remoteRepos)
 
       const monitor = new ConnectionMonitor()
       monitor.start()
-      const unsubscribe = monitor.subscribe((online) => {
-        if (online) void syncWorker.flush()
-      })
 
-      const interval = window.setInterval(() => {
-        if (monitor.isOnline()) void syncWorker.flush()
-      }, FLUSH_INTERVAL_MS)
+      const syncWorker = new SyncWorker(store, dispatchers, {
+        isOnline: () => monitor.isOnline(),
+      })
 
       const offlineSession = new OfflineSessionRepository(store, syncWorker)
       const offlineBook = new OfflineBookRepository(store, syncWorker)
       const offlineActivity = new OfflineActivityRepository(store, syncWorker)
       const offlineUserSettings = new OfflineUserSettingsRepository(store, syncWorker)
+
+      const createdRepos: Omit<Repositories, 'bootstrapDone' | 'syncNow'> = {
+        sessionRepo: offlineSession,
+        bookRepo: offlineBook,
+        activityRepo: offlineActivity,
+        userSettingsRepo: offlineUserSettings,
+        syncWorker,
+        localStore: store,
+        connectionMonitor: monitor,
+        remoteRepos,
+      }
+
+      const unsubscribe = monitor.subscribe((online) => {
+        if (online) {
+          const uid = userIdRef.current
+          if (uid) {
+            void runSync(createdRepos, uid)
+          } else {
+            void syncWorker.flush()
+          }
+        }
+      })
+
+      const interval = window.setInterval(() => {
+        if (monitor.isOnline()) void syncWorker.flush()
+      }, FLUSH_INTERVAL_MS)
 
       cleanup = () => {
         clearInterval(interval)
@@ -92,21 +161,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         return
       }
 
-      setRepos({
-        sessionRepo: offlineSession,
-        bookRepo: offlineBook,
-        activityRepo: offlineActivity,
-        userSettingsRepo: offlineUserSettings,
-        syncWorker,
-        localStore: store,
-        connectionMonitor: monitor,
-        remoteRepos: {
-          sessionRepo: supabaseSession,
-          bookRepo: supabaseBook,
-          activityRepo: supabaseActivity,
-          userSettingsRepo: supabaseUserSettings,
-        },
-      })
+      setRepos(createdRepos)
     }
 
     void init()
@@ -114,17 +169,24 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       cancelled = true
       cleanup?.()
     }
-  }, [])
+  }, [runSync])
 
   useEffect(() => {
-    if (!user || !repos) return
-    bootstrapPull(repos.localStore, repos.remoteRepos, user.id).catch((err) => {
-      console.error('Bootstrap pull failed:', err)
-    })
-  }, [user, repos])
+    if (!repos) return
+    if (!user) {
+      setBootstrapDone(true)
+      return
+    }
+    setBootstrapDone(false)
+    void runSync(repos, user.id)
+  }, [user?.id, repos, runSync])
 
   if (!repos) return null
-  return <RepoContext.Provider value={repos}>{children}</RepoContext.Provider>
+  return (
+    <RepoContext.Provider value={{ ...repos, bootstrapDone, syncNow }}>
+      {children}
+    </RepoContext.Provider>
+  )
 }
 
 export function useRepositories(): Repositories {

@@ -43,6 +43,12 @@ export class OfflineBookRepository implements BookRepository {
   }
 
   async delete(bookId: BookId): Promise<void> {
+    const allDetails = await this.store.getAll('reading_details')
+    for (const d of allDetails) {
+      if (d.bookId === bookId) {
+        await this.store.delete('reading_details', d.sessionId)
+      }
+    }
     await this.store.delete('books', bookId)
     await this.store.put(
       'pending_writes',
