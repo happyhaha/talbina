@@ -31,7 +31,7 @@ export function RegisterPage() {
         {/* Brand Header */}
         <header className="text-center space-y-2">
           <h1 className="font-headline font-extrabold text-4xl tracking-tight text-primary">Talbina</h1>
-          <p className="text-on-surface-variant text-sm font-medium tracking-wide">Ваш путь к осознанной продуктивности</p>
+          <p className="text-on-surface-variant text-sm font-medium tracking-wide">Ваш читательский дневник</p>
         </header>
 
         {/* Form Section */}

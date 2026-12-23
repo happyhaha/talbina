@@ -11,7 +11,7 @@ export default defineConfig({
       manifest: {
         name: 'Тальбина',
         short_name: 'Тальбина',
-        description: 'Трекер продуктивности',
+        description: 'Ваш читательский дневник',
         theme_color: '#FFF5F5',
         background_color: '#FFF5F5',
         display: 'standalone',

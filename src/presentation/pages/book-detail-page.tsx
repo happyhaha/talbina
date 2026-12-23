@@ -215,7 +215,9 @@ export function BookDetailPage() {
     if (!user || !bookId) return
     const durationMs = values.minutes * 60000
     if (sessionEditor?.mode === 'add') {
-      if (!readingActivityId) return
+      if (!readingActivityId) {
+        throw new Error('Подождите секунду, данные ещё загружаются')
+      }
       await addReadingSession(sessionRepo, {
         userId: user.id, activityId: readingActivityId, bookId,
         date: values.date, durationMs,

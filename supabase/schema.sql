@@ -1,4 +1,4 @@
--- Create roles for PostgREST
+-- Create roles for PostgREST (local Docker dev)
 DO $$ BEGIN
   IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'anon') THEN
     CREATE ROLE anon NOLOGIN;
@@ -16,10 +16,13 @@ CREATE TABLE IF NOT EXISTS activities (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id UUID NOT NULL,
   name TEXT NOT NULL,
-  icon TEXT NOT NULL,
+  icon TEXT NOT NULL DEFAULT '',
+  color TEXT,
   type TEXT NOT NULL CHECK (type IN ('basic', 'reading')),
   is_system BOOLEAN NOT NULL DEFAULT false,
-  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  archived_at TIMESTAMPTZ,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
 -- Sessions
@@ -30,7 +33,10 @@ CREATE TABLE IF NOT EXISTS activity_sessions (
   started_at TIMESTAMPTZ NOT NULL,
   stopped_at TIMESTAMPTZ,
   duration_ms BIGINT,
-  date TEXT NOT NULL
+  paused_at TIMESTAMPTZ,
+  total_paused_ms BIGINT NOT NULL DEFAULT 0,
+  date TEXT NOT NULL,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
 -- Books
@@ -40,18 +46,35 @@ CREATE TABLE IF NOT EXISTS books (
   title TEXT NOT NULL,
   author TEXT,
   total_pages INTEGER,
+  initial_page INTEGER NOT NULL DEFAULT 0,
+  cover_url TEXT,
   status TEXT NOT NULL CHECK (status IN ('reading', 'finished')),
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-  finished_at TIMESTAMPTZ
+  finished_at TIMESTAMPTZ,
+  rating INTEGER,
+  read_month INTEGER,
+  read_year INTEGER,
+  note TEXT,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
 -- Reading details
 CREATE TABLE IF NOT EXISTS reading_details (
-  session_id UUID PRIMARY KEY REFERENCES activity_sessions(id),
+  session_id UUID PRIMARY KEY REFERENCES activity_sessions(id) ON DELETE CASCADE,
   book_id UUID NOT NULL REFERENCES books(id),
   start_page INTEGER NOT NULL,
   end_page INTEGER,
-  comment TEXT
+  comment TEXT,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+-- User settings
+CREATE TABLE IF NOT EXISTS user_settings (
+  user_id UUID PRIMARY KEY,
+  welcome_seen BOOLEAN NOT NULL DEFAULT false,
+  dismissed_hints TEXT[] NOT NULL DEFAULT '{}',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
 -- Grant all on tables to roles

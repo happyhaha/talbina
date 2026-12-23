@@ -39,13 +39,16 @@ export function BookQuiz({ onComplete, onCancel }: BookQuizProps) {
     if (alreadyReading) {
       setStep('current-page')
     } else {
-      onComplete(title, author, Number(totalPages), 0)
+      onComplete(title.trim(), author.trim(), Number(totalPages), 0)
     }
   }
 
   function handleCurrentPageSubmit() {
-    onComplete(title, author, Number(totalPages), Number(currentPage))
+    onComplete(title.trim(), author.trim(), Number(totalPages), Number(currentPage))
   }
+
+  const trimmedAuthor = author.trim()
+  const bookSummary = trimmedAuthor ? `${title.trim()} — ${trimmedAuthor}` : title.trim()
 
   return (
     <div className="flex flex-col items-center justify-center min-h-[60vh] px-4">
@@ -87,11 +90,11 @@ export function BookQuiz({ onComplete, onCancel }: BookQuizProps) {
           <div>
             <Icon name="person" className="text-primary text-4xl mb-4 mx-auto" />
             <h2 className="font-headline text-2xl font-bold text-on-surface tracking-tight">Кто автор?</h2>
-            <p className="text-on-surface-variant text-sm mt-2">{title}</p>
+            <p className="text-on-surface-variant text-sm mt-2">{title.trim()}</p>
           </div>
           <input
             className="w-full bg-surface-container-lowest border-none rounded-xl py-4 px-6 text-lg font-medium focus:ring-2 focus:ring-primary-container text-on-surface placeholder-on-surface-variant/30 transition-all text-center"
-            placeholder="Автор книги"
+            placeholder="Автор книги (необязательно)"
             value={author}
             onChange={(e) => setAuthor(e.target.value)}
             autoFocus
@@ -102,7 +105,6 @@ export function BookQuiz({ onComplete, onCancel }: BookQuizProps) {
             </button>
             <button
               onClick={() => setStep('pages')}
-              disabled={!author.trim()}
               className="flex-[2] h-14 bg-gradient-to-r from-primary to-primary-container text-on-primary font-bold rounded-xl shadow-lg active:scale-95 transition-transform disabled:opacity-40"
             >
               Далее
@@ -117,7 +119,7 @@ export function BookQuiz({ onComplete, onCancel }: BookQuizProps) {
           <div>
             <Icon name="menu_book" className="text-primary text-4xl mb-4 mx-auto" />
             <h2 className="font-headline text-2xl font-bold text-on-surface tracking-tight">Сколько в ней страниц?</h2>
-            <p className="text-on-surface-variant text-sm mt-2">{title} — {author}</p>
+            <p className="text-on-surface-variant text-sm mt-2">{bookSummary}</p>
           </div>
           <input
             className="w-full bg-surface-container-lowest border-none rounded-xl py-4 px-6 text-3xl font-bold focus:ring-2 focus:ring-primary-container text-on-surface placeholder-on-surface-variant/30 transition-all text-center"
@@ -149,7 +151,7 @@ export function BookQuiz({ onComplete, onCancel }: BookQuizProps) {
           <div>
             <Icon name="bookmark" className="text-primary text-4xl mb-4 mx-auto" />
             <h2 className="font-headline text-2xl font-bold text-on-surface tracking-tight">Вы её уже начали читать?</h2>
-            <p className="text-on-surface-variant text-sm mt-2">{title} — {author} — {totalPages} стр.</p>
+            <p className="text-on-surface-variant text-sm mt-2">{bookSummary} — {totalPages} стр.</p>
           </div>
           <div className="flex flex-col gap-3">
             <button
@@ -177,7 +179,7 @@ export function BookQuiz({ onComplete, onCancel }: BookQuizProps) {
           <div>
             <Icon name="bookmark_added" className="text-primary text-4xl mb-4 mx-auto" />
             <h2 className="font-headline text-2xl font-bold text-on-surface tracking-tight">На какой вы странице?</h2>
-            <p className="text-on-surface-variant text-sm mt-2">{title} — {totalPages} стр.</p>
+            <p className="text-on-surface-variant text-sm mt-2">{title.trim()} — {totalPages} стр.</p>
           </div>
           <input
             className="w-full bg-surface-container-lowest border-none rounded-xl py-4 px-6 text-3xl font-bold focus:ring-2 focus:ring-primary-container text-on-surface placeholder-on-surface-variant/30 transition-all text-center"
@@ -195,7 +197,7 @@ export function BookQuiz({ onComplete, onCancel }: BookQuizProps) {
             </button>
             <button
               onClick={handleCurrentPageSubmit}
-              disabled={!currentPage || Number(currentPage) >= Number(totalPages)}
+              disabled={currentPage === '' || Number(currentPage) < 0 || Number(currentPage) >= Number(totalPages)}
               className="flex-[2] h-14 bg-gradient-to-r from-primary to-primary-container text-on-primary font-bold rounded-xl shadow-lg active:scale-95 transition-transform disabled:opacity-40"
             >
               Готово

@@ -44,6 +44,8 @@ export function SessionForm({ mode, bookTitle, totalPages, initial, onSubmit, on
     setLoading(true)
     try {
       await onSubmit({ date, minutes: nMin, startPage: nStart, endPage: nEnd, comment: comment.trim() })
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Не удалось сохранить')
     } finally {
       setLoading(false)
     }
