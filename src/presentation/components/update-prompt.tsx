@@ -45,7 +45,10 @@ export function UpdatePrompt() {
   if (!needRefresh) return null
 
   return (
-    <div className="fixed bottom-20 left-4 right-4 z-50 flex items-center justify-between gap-3 bg-inverse-surface text-inverse-on-surface rounded-xl px-4 py-3 shadow-lg max-w-md mx-auto">
+    <div
+      className="fixed left-4 right-4 z-[70] flex items-center justify-between gap-3 bg-inverse-surface text-inverse-on-surface rounded-xl px-4 py-3 shadow-lg max-w-md mx-auto transition-[bottom] duration-200"
+      style={{ bottom: 'calc(5rem + var(--mini-player-offset, 0px))' }}
+    >
       <span className="text-sm font-medium">Доступно обновление</span>
       <button
         onClick={() => updateServiceWorker(true)}

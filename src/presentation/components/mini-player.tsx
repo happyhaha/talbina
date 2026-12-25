@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useReadingTimer } from '@/presentation/providers/reading-timer-provider'
 import { ReadingStopForm } from '@/presentation/components/reading-stop-form'
 import { Icon } from '@/presentation/components/icon'
@@ -32,6 +32,17 @@ export function MiniPlayer() {
   } = useReadingTimer()
 
   const [busy, setBusy] = useState(false)
+
+  useEffect(() => {
+    if (!isRunning) {
+      document.documentElement.style.removeProperty('--mini-player-offset')
+      return
+    }
+    document.documentElement.style.setProperty('--mini-player-offset', '4.25rem')
+    return () => {
+      document.documentElement.style.removeProperty('--mini-player-offset')
+    }
+  }, [isRunning])
 
   if (!isRunning && !showStopForm) return null
 
