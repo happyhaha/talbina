@@ -46,8 +46,8 @@ export function UpdatePrompt() {
 
   return (
     <div
-      className="fixed left-4 right-4 z-[70] flex items-center justify-between gap-3 bg-inverse-surface text-inverse-on-surface rounded-xl px-4 py-3 shadow-lg max-w-md mx-auto transition-[bottom] duration-200"
-      style={{ bottom: 'calc(5rem + var(--mini-player-offset, 0px))' }}
+      className="fixed left-4 right-4 z-[70] flex items-center justify-between gap-3 bg-inverse-surface text-inverse-on-surface rounded-xl px-4 py-3 shadow-lg max-w-md mx-auto"
+      style={{ top: 'calc(env(safe-area-inset-top, 0px) + 4rem)' }}
     >
       <span className="text-sm font-medium">Доступно обновление</span>
       <button
