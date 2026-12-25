@@ -18,7 +18,7 @@ export class OfflineSessionRepository implements SessionRepository {
 
   async getActive(userId: UserId): Promise<SessionData | null> {
     const sessions = await this.store.getByIndex('sessions', 'by-user', userId)
-    return sessions.find((s) => s.stoppedAt === null) ?? null
+    return sessions.find((s) => s.stoppedAt === null && !s.deletedAt) ?? null
   }
 
   async getById(id: SessionId): Promise<SessionData | null> {
@@ -30,9 +30,10 @@ export class OfflineSessionRepository implements SessionRepository {
     userId: UserId,
     from: string,
     to: string,
+    includeDeleted = false,
   ): Promise<SessionData[]> {
     const userSessions = await this.store.getByIndex('sessions', 'by-user', userId)
-    return userSessions.filter((s) => s.date >= from && s.date <= to)
+    return userSessions.filter((s) => (includeDeleted || !s.deletedAt) && s.date >= from && s.date <= to)
   }
 
   async getByActivity(
@@ -41,7 +42,7 @@ export class OfflineSessionRepository implements SessionRepository {
     to: string,
   ): Promise<SessionData[]> {
     const list = await this.store.getByIndex('sessions', 'by-activity', activityId)
-    return list.filter((s) => s.date >= from && s.date <= to)
+    return list.filter((s) => !s.deletedAt && s.date >= from && s.date <= to)
   }
 
   async save(session: SessionData): Promise<void> {
@@ -73,11 +74,12 @@ export class OfflineSessionRepository implements SessionRepository {
     userId: UserId,
     from: string,
     to: string,
+    includeDeleted = false,
   ): Promise<ReadingDetailsData[]> {
-    const sessions = await this.getByDateRange(userId, from, to)
+    const sessions = await this.getByDateRange(userId, from, to, includeDeleted)
     const ids = new Set(sessions.map((s) => s.id))
     const all = await this.store.getAll('reading_details')
-    return all.filter((d) => ids.has(d.sessionId))
+    return all.filter((d) => ids.has(d.sessionId) && (includeDeleted || !d.deletedAt))
   }
 
   async delete(sessionId: SessionId): Promise<void> {

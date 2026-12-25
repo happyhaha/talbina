@@ -103,7 +103,7 @@ export function useTimer(options: UseTimerOptions = {}) {
   }, [activeSession, startTicking, stopTicking])
 
   const handleStart = useCallback(async (
-    activityId: string,
+    activityId: string | null,
     readingDetails?: { bookId: string; startPage: number }
   ) => {
     if (!user) return

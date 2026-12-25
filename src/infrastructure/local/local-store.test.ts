@@ -43,6 +43,7 @@ function makeBook(overrides: Partial<BookData> = {}): BookData {
     author: 'Толстой',
     totalPages: 1200,
     initialPage: 0,
+    currentPage: 0,
     coverUrl: null,
     status: 'reading',
     createdAt: new Date('2026-01-01T00:00:00Z'),

@@ -29,13 +29,14 @@ CREATE TABLE IF NOT EXISTS activities (
 CREATE TABLE IF NOT EXISTS activity_sessions (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id UUID NOT NULL,
-  activity_id UUID REFERENCES activities(id) NOT NULL,
+  activity_id UUID REFERENCES activities(id),
   started_at TIMESTAMPTZ NOT NULL,
   stopped_at TIMESTAMPTZ,
   duration_ms BIGINT,
   paused_at TIMESTAMPTZ,
   total_paused_ms BIGINT NOT NULL DEFAULT 0,
   date TEXT NOT NULL,
+  deleted_at TIMESTAMPTZ,
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
@@ -47,6 +48,7 @@ CREATE TABLE IF NOT EXISTS books (
   author TEXT,
   total_pages INTEGER,
   initial_page INTEGER NOT NULL DEFAULT 0,
+  current_page INTEGER NOT NULL DEFAULT 0,
   cover_url TEXT,
   status TEXT NOT NULL CHECK (status IN ('reading', 'finished')),
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
@@ -55,6 +57,7 @@ CREATE TABLE IF NOT EXISTS books (
   read_month INTEGER,
   read_year INTEGER,
   note TEXT,
+  deleted_at TIMESTAMPTZ,
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
@@ -65,8 +68,13 @@ CREATE TABLE IF NOT EXISTS reading_details (
   start_page INTEGER NOT NULL,
   end_page INTEGER,
   comment TEXT,
+  deleted_at TIMESTAMPTZ,
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+CREATE INDEX IF NOT EXISTS idx_books_user_deleted ON books (user_id, deleted_at);
+CREATE INDEX IF NOT EXISTS idx_sessions_user_deleted ON activity_sessions (user_id, deleted_at);
+CREATE INDEX IF NOT EXISTS idx_reading_details_book ON reading_details (book_id);
 
 -- User settings
 CREATE TABLE IF NOT EXISTS user_settings (

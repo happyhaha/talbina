@@ -1,5 +1,7 @@
+import { Link } from 'react-router-dom'
 import { useAuth } from '@/presentation/hooks/use-auth'
 import { useTheme } from '@/presentation/hooks/use-theme'
+import { useBooks } from '@/presentation/hooks/use-books'
 import { useRepositories } from '@/presentation/providers/app-provider'
 import { PageHintBanner } from '@/presentation/components/page-hint-banner'
 import { Icon } from '@/presentation/components/icon'
@@ -16,6 +18,7 @@ function pluralize(n: number, one: string, few: string, many: string): string {
 export function ProfilePage() {
   const { user, signOut } = useAuth()
   const { theme, toggle } = useTheme()
+  const { trashedBooks } = useBooks()
   const { syncWorker, localStore } = useRepositories()
 
   async function handleSignOut() {
@@ -45,7 +48,7 @@ export function ProfilePage() {
         hintId="profile"
         icon="⚙️"
         title="Настройки"
-        text="Переключите тему оформления или выйдите из аккаунта."
+        text="Переключите тему оформления, загляните в корзину или выйдите из аккаунта."
       />
 
       {/* User info */}
@@ -79,6 +82,29 @@ export function ProfilePage() {
             <div className={`w-5 h-5 bg-surface-container-lowest rounded-full absolute top-1 transition-transform duration-300 ${theme === 'dark' ? 'translate-x-6' : 'translate-x-1'}`} />
           </button>
         </div>
+      </section>
+
+      {/* Trash */}
+      <section>
+        <Link
+          to="/trash"
+          className="bg-surface-container-lowest rounded-xl p-5 border border-outline-variant/15 flex items-center justify-between hover:bg-surface-container-low active:scale-[0.98] transition-all"
+        >
+          <div className="flex items-center gap-4">
+            <div className="w-10 h-10 rounded-xl bg-surface-container-high flex items-center justify-center">
+              <Icon name="delete" className="text-on-surface-variant text-xl" />
+            </div>
+            <div>
+              <p className="font-semibold text-on-surface">Корзина</p>
+              <p className="text-xs text-on-surface-variant">
+                {trashedBooks.length === 0
+                  ? 'Пусто'
+                  : `${trashedBooks.length} ${pluralize(trashedBooks.length, 'книга', 'книги', 'книг')}`}
+              </p>
+            </div>
+          </div>
+          <Icon name="chevron_right" className="text-on-surface-variant/40 text-xl" />
+        </Link>
       </section>
 
       {/* Sign out */}

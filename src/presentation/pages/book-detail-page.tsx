@@ -10,7 +10,6 @@ import { SessionForm, SessionFormValues } from '@/presentation/components/sessio
 import { BookCompletionFlow } from '@/presentation/components/book-completion-flow'
 import { Icon } from '@/presentation/components/icon'
 import { BookCover } from '@/presentation/components/book-cover'
-import { useActivities } from '@/presentation/hooks/use-activities'
 import { addReadingSession, editReadingSession, deleteReadingSession } from '@/application/usecases/manage-reading-session'
 import { formatLocalDate, getTodayLocalDate } from '@/domain/utils/local-date'
 
@@ -93,9 +92,8 @@ export function BookDetailPage() {
   const navigate = useNavigate()
   const { user } = useAuth()
   const { books, updateBookFields, finishBook, deleteBook, refresh } = useBooks()
-  const { sessionRepo, localStore } = useRepositories()
+  const { sessionRepo, bookRepo, localStore } = useRepositories()
   const { startReading, isRunning, showStopForm } = useReadingTimer()
-  const { activeActivities } = useActivities()
 
   const book = books.find((b) => b.id === bookId)
 
@@ -139,7 +137,7 @@ export function BookDetailPage() {
         const entries = await Promise.all(
           bookDetails.map(async (details) => {
             const session = await sessionRepo.getById(details.sessionId)
-            return session ? { session, details } : null
+            return session && !session.deletedAt ? { session, details } : null
           })
         )
         const valid = entries.filter((e): e is DiaryEntry => e !== null)
@@ -161,10 +159,7 @@ export function BookDetailPage() {
 
   function getLastPage(): number {
     if (!book) return 0
-    const initial = book.initialPage ?? 0
-    const pages = diaryEntries.map((e) => e.details.endPage ?? e.details.startPage)
-    if (pages.length === 0) return initial
-    return Math.max(initial, ...pages)
+    return Math.max(book.currentPage ?? 0, book.initialPage ?? 0)
   }
 
   function openEdit() {
@@ -207,30 +202,37 @@ export function BookDetailPage() {
     startReading(bookId, startPage)
   }
 
-  const readingActivityId =
-    diaryEntries[0]?.session.activityId
-    ?? activeActivities.find((a) => a.type === 'reading')?.id ?? null
-
   async function handleSessionSubmit(values: SessionFormValues) {
     if (!user || !bookId) return
     const durationMs = values.minutes * 60000
     if (sessionEditor?.mode === 'add') {
-      if (!readingActivityId) {
-        throw new Error('Подождите секунду, данные ещё загружаются')
-      }
-      await addReadingSession(sessionRepo, {
-        userId: user.id, activityId: readingActivityId, bookId,
-        date: values.date, durationMs,
-        startPage: values.startPage, endPage: values.endPage,
-        comment: values.comment || null,
-      })
+      await addReadingSession(
+        sessionRepo,
+        {
+          userId: user.id,
+          bookId,
+          date: values.date,
+          durationMs,
+          startPage: values.startPage,
+          endPage: values.endPage,
+          comment: values.comment || null,
+        },
+        bookRepo,
+      )
     } else if (sessionEditor?.mode === 'edit') {
-      await editReadingSession(sessionRepo, {
-        sessionId: sessionEditor.entry.session.id, bookId,
-        date: values.date, durationMs,
-        startPage: values.startPage, endPage: values.endPage,
-        comment: values.comment || null,
-      })
+      await editReadingSession(
+        sessionRepo,
+        {
+          sessionId: sessionEditor.entry.session.id,
+          bookId,
+          date: values.date,
+          durationMs,
+          startPage: values.startPage,
+          endPage: values.endPage,
+          comment: values.comment || null,
+        },
+        bookRepo,
+      )
     }
     setSessionEditor(null)
     setDiaryReloadKey((k) => k + 1)
@@ -250,7 +252,7 @@ export function BookDetailPage() {
 
   async function handleSessionDelete() {
     if (sessionEditor?.mode !== 'edit') return
-    await deleteReadingSession(sessionRepo, sessionEditor.entry.session.id)
+    await deleteReadingSession(sessionRepo, sessionEditor.entry.session.id, bookRepo)
     setSessionEditor(null)
     setDiaryReloadKey((k) => k + 1)
   }
@@ -320,7 +322,7 @@ export function BookDetailPage() {
               <button
                 disabled={saving}
                 onClick={async () => {
-                  if (confirm('Удалить книгу?')) {
+                  if (confirm('Переместить книгу в корзину? Её можно будет вернуть в разделе «Настройки → Корзина».')) {
                     setSaving(true)
                     try {
                       await deleteBook(book.id)

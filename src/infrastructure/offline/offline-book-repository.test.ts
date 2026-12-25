@@ -56,9 +56,22 @@ describe('OfflineBookRepository', () => {
     expect(sync.flush).toHaveBeenCalled()
   })
 
-  it('delete удаляет книгу, её reading_details и ставит tombstone с id', async () => {
+  it('delete удаляет книгу, её reading_details и sessions и ставит tombstone с id', async () => {
     const b = makeBook('b1', 'u1')
     await store.put('books', b)
+    await store.put('sessions', {
+      id: 's1',
+      userId: 'u1',
+      activityId: null,
+      startedAt: new Date('2026-05-01T10:00:00Z'),
+      stoppedAt: new Date('2026-05-01T10:30:00Z'),
+      durationMs: 30 * 60000,
+      pausedAt: null,
+      totalPausedMs: 0,
+      date: '2026-05-01',
+      deletedAt: null,
+      updatedAt: new Date('2026-05-01T10:30:00Z'),
+    })
     await store.put('reading_details', {
       sessionId: 's1',
       bookId: 'b1',
@@ -78,6 +91,7 @@ describe('OfflineBookRepository', () => {
     await repo.delete('b1')
     expect(await store.get('books', 'b1')).toBeUndefined()
     expect(await store.get('reading_details', 's1')).toBeUndefined()
+    expect(await store.get('sessions', 's1')).toBeUndefined()
     expect(await store.get('reading_details', 's2')).toBeDefined()
     const pending = await store.getAll('pending_writes')
     expect(pending).toHaveLength(1)
@@ -162,6 +176,7 @@ function makeBook(
     author: 'Author',
     totalPages: 200,
     initialPage: 0,
+    currentPage: 0,
     coverUrl: null,
     status,
     createdAt: new Date('2026-05-01T10:00:00Z'),
@@ -170,6 +185,7 @@ function makeBook(
     readMonth: null,
     readYear: null,
     note: null,
+    deletedAt: null,
     updatedAt: new Date('2026-05-01T10:00:00Z'),
   }
 }

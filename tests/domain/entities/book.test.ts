@@ -154,6 +154,29 @@ describe('Book', () => {
       expect(book.status).toBe('finished')
       expect(book.readMonth).toBe(4)
       expect(book.readYear).toBe(2026)
+      expect(book.currentPage).toBe(100)
+    })
+  })
+
+  describe('currentPage and soft delete helpers', () => {
+    it('initializes currentPage from initialPage and updates safely', async () => {
+      const { setBookCurrentPage, softDeleteBook, restoreBook } = await import('@/domain/entities/book')
+      const book = createBook({ userId: 'user-1', title: 'Дюна', totalPages: 600, initialPage: 45 })
+      expect(book.currentPage).toBe(45)
+      expect(book.deletedAt).toBeNull()
+
+      const moved = setBookCurrentPage(book, 120)
+      expect(moved.currentPage).toBe(120)
+
+      const clamped = setBookCurrentPage(book, -10)
+      expect(clamped.currentPage).toBe(0)
+
+      const trashed = softDeleteBook(moved, new Date('2026-04-10T12:00:00Z'))
+      expect(trashed.deletedAt).toEqual(new Date('2026-04-10T12:00:00Z'))
+
+      const restored = restoreBook(trashed, new Date('2026-04-11T12:00:00Z'))
+      expect(restored.deletedAt).toBeNull()
+      expect(restored.currentPage).toBe(120)
     })
   })
 })

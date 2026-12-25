@@ -1,11 +1,13 @@
 import { SessionData, UserId, ActivityId, BookId, SessionId } from '@/domain/types'
 import { SessionRepository } from '@/application/ports/session-repository'
-import { createManualSession, updateSession } from '@/domain/entities/session'
-import { createReadingDetails } from '@/domain/entities/reading-details'
+import { BookRepository } from '@/application/ports/book-repository'
+import { createManualSession, updateSession, softDeleteSession } from '@/domain/entities/session'
+import { createReadingDetails, softDeleteReadingDetails } from '@/domain/entities/reading-details'
+import { recalculateBookCurrentPageUseCase } from '@/application/usecases/manage-book'
 
 interface AddReadingSessionInput {
   userId: UserId
-  activityId: ActivityId
+  activityId?: ActivityId | null
   bookId: BookId
   date: string
   durationMs: number
@@ -17,10 +19,11 @@ interface AddReadingSessionInput {
 export async function addReadingSession(
   sessionRepo: SessionRepository,
   input: AddReadingSessionInput,
+  bookRepo?: BookRepository,
 ): Promise<SessionData> {
   const session = createManualSession({
     userId: input.userId,
-    activityId: input.activityId,
+    activityId: input.activityId ?? null,
     date: input.date,
     durationMs: input.durationMs,
   })
@@ -33,6 +36,9 @@ export async function addReadingSession(
   })
   await sessionRepo.save(session)
   await sessionRepo.saveReadingDetails(details)
+  if (bookRepo) {
+    await recalculateBookCurrentPageUseCase(bookRepo, sessionRepo, input.bookId)
+  }
   return session
 }
 
@@ -49,6 +55,7 @@ interface EditReadingSessionInput {
 export async function editReadingSession(
   sessionRepo: SessionRepository,
   input: EditReadingSessionInput,
+  bookRepo?: BookRepository,
 ): Promise<void> {
   const session = await sessionRepo.getById(input.sessionId)
   if (!session) {
@@ -64,11 +71,30 @@ export async function editReadingSession(
   })
   await sessionRepo.save(updated)
   await sessionRepo.saveReadingDetails(details)
+  if (bookRepo) {
+    await recalculateBookCurrentPageUseCase(bookRepo, sessionRepo, input.bookId)
+  }
 }
 
 export async function deleteReadingSession(
   sessionRepo: SessionRepository,
   sessionId: SessionId,
+  bookRepo?: BookRepository,
 ): Promise<void> {
-  await sessionRepo.delete(sessionId)
+  const session = await sessionRepo.getById(sessionId)
+  if (!session) {
+    await sessionRepo.delete(sessionId)
+    return
+  }
+
+  const now = new Date()
+  const details = await sessionRepo.getReadingDetails(sessionId)
+  if (details) {
+    await sessionRepo.saveReadingDetails(softDeleteReadingDetails(details, now))
+  }
+  await sessionRepo.save(softDeleteSession(session, now))
+
+  if (bookRepo && details?.bookId) {
+    await recalculateBookCurrentPageUseCase(bookRepo, sessionRepo, details.bookId)
+  }
 }

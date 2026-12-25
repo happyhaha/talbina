@@ -4,7 +4,7 @@ import { createSession } from '@/domain/entities/session'
 
 interface StartTimerInput {
   userId: UserId
-  activityId: ActivityId
+  activityId?: ActivityId | null
 }
 
 export async function startTimer(
@@ -16,7 +16,10 @@ export async function startTimer(
     throw new Error('У вас уже есть активная сессия')
   }
 
-  const session = createSession(input)
+  const session = createSession({
+    userId: input.userId,
+    activityId: input.activityId ?? null,
+  })
   await sessionRepo.save(session)
   return session
 }

@@ -24,6 +24,7 @@ interface UpdateBookInput {
   title?: string
   author?: string
   totalPages?: number | null
+  currentPage?: number
   coverUrl?: string | null
   rating?: number | null
   readMonth?: number
@@ -47,6 +48,7 @@ export function createBook(input: CreateBookInput): BookData {
     author: input.author?.trim() ?? null,
     totalPages: input.totalPages ?? null,
     initialPage,
+    currentPage: initialPage,
     coverUrl: null,
     status: isAlreadyFinished ? 'finished' : 'reading',
     createdAt: now,
@@ -55,6 +57,7 @@ export function createBook(input: CreateBookInput): BookData {
     readMonth: isAlreadyFinished ? now.getMonth() + 1 : null,
     readYear: isAlreadyFinished ? now.getFullYear() : null,
     note: null,
+    deletedAt: null,
     updatedAt: now,
   }
 }
@@ -73,6 +76,7 @@ export function createFinishedBook(input: CreateFinishedBookInput): BookData {
     author: input.author?.trim() ?? null,
     totalPages: input.totalPages ?? null,
     initialPage: 0,
+    currentPage: input.totalPages ?? 0,
     coverUrl: input.coverUrl ?? null,
     status: 'finished',
     createdAt: now,
@@ -81,6 +85,7 @@ export function createFinishedBook(input: CreateFinishedBookInput): BookData {
     readMonth: input.readMonth,
     readYear: input.readYear,
     note: input.note ?? null,
+    deletedAt: null,
     updatedAt: now,
   }
 }
@@ -91,12 +96,37 @@ export function updateBook(book: BookData, input: UpdateBookInput): BookData {
     ...(input.title !== undefined ? { title: input.title.trim() } : {}),
     ...(input.author !== undefined ? { author: input.author?.trim() ?? null } : {}),
     ...(input.totalPages !== undefined ? { totalPages: input.totalPages } : {}),
+    ...(input.currentPage !== undefined ? { currentPage: Math.max(0, input.currentPage) } : {}),
     ...(input.coverUrl !== undefined ? { coverUrl: input.coverUrl } : {}),
     ...(input.rating !== undefined ? { rating: input.rating } : {}),
     ...(input.readMonth !== undefined ? { readMonth: input.readMonth } : {}),
     ...(input.readYear !== undefined ? { readYear: input.readYear } : {}),
     ...(input.note !== undefined ? { note: input.note } : {}),
     updatedAt: new Date(),
+  }
+}
+
+export function setBookCurrentPage(book: BookData, currentPage: number, now = new Date()): BookData {
+  return {
+    ...book,
+    currentPage: Math.max(0, currentPage),
+    updatedAt: now,
+  }
+}
+
+export function softDeleteBook(book: BookData, now = new Date()): BookData {
+  return {
+    ...book,
+    deletedAt: now,
+    updatedAt: now,
+  }
+}
+
+export function restoreBook(book: BookData, now = new Date()): BookData {
+  return {
+    ...book,
+    deletedAt: null,
+    updatedAt: now,
   }
 }
 

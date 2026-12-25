@@ -27,8 +27,24 @@ describe('StartTimer', () => {
     expect(repo.save).toHaveBeenCalledOnce()
   })
 
+  it('creates a new session without activityId', async () => {
+    const repo = mockSessionRepo()
+    const result = await startTimer(repo, { userId: 'user-1', activityId: null })
+    expect(result.activityId).toBeNull()
+    expect(result.deletedAt).toBeNull()
+    expect(result.stoppedAt).toBeNull()
+    expect(repo.save).toHaveBeenCalledOnce()
+  })
+
+  it('creates a new session when activityId is omitted', async () => {
+    const repo = mockSessionRepo()
+    const result = await startTimer(repo, { userId: 'user-1' })
+    expect(result.activityId).toBeNull()
+    expect(repo.save).toHaveBeenCalledOnce()
+  })
+
   it('throws if a session is already active', async () => {
     const repo = mockSessionRepo({ id: 'existing' })
-    await expect(startTimer(repo, { userId: 'user-1', activityId: 'act-1' })).rejects.toThrow('уже есть активная сессия')
+    await expect(startTimer(repo, { userId: 'user-1', activityId: null })).rejects.toThrow('уже есть активная сессия')
   })
 })

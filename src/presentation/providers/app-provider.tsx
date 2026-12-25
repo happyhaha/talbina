@@ -12,6 +12,7 @@ import { SyncWorker } from '@/infrastructure/sync/sync-worker'
 import { ConnectionMonitor } from '@/infrastructure/sync/connection-monitor'
 import { createDispatchers } from '@/infrastructure/sync/dispatchers'
 import { bootstrapPull } from '@/infrastructure/sync/bootstrap-pull'
+import { purgeExpiredTrashUseCase } from '@/application/usecases/manage-book'
 import { ActivityRepository } from '@/application/ports/activity-repository'
 import { SessionRepository } from '@/application/ports/session-repository'
 import { BookRepository } from '@/application/ports/book-repository'
@@ -71,6 +72,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         // Strict ordering: always flush local pending writes BEFORE pulling remote state
         await targetRepos.syncWorker.flush()
         await bootstrapPull(targetRepos.localStore, targetRepos.remoteRepos, targetUserId)
+        try {
+          await purgeExpiredTrashUseCase(targetRepos.bookRepo, targetUserId)
+        } catch (purgeErr) {
+          console.error('Trash purge failed:', purgeErr)
+        }
       } catch (err) {
         console.error('Sync failed:', err)
       } finally {

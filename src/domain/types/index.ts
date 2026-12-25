@@ -21,13 +21,14 @@ export interface ActivityData {
 export interface SessionData {
   id: SessionId
   userId: UserId
-  activityId: ActivityId
+  activityId: ActivityId | null
   startedAt: Date
   stoppedAt: Date | null
   durationMs: number | null
   pausedAt: Date | null
   totalPausedMs: number
   date: string // YYYY-MM-DD
+  deletedAt?: Date | null
   updatedAt: Date
 }
 
@@ -37,6 +38,7 @@ export interface ReadingDetailsData {
   startPage: number
   endPage: number | null
   comment: string | null
+  deletedAt?: Date | null
   updatedAt: Date
 }
 
@@ -49,6 +51,7 @@ export interface BookData {
   author: string | null
   totalPages: number | null
   initialPage: number
+  currentPage: number
   coverUrl: string | null
   status: BookStatus
   createdAt: Date
@@ -57,6 +60,7 @@ export interface BookData {
   readMonth: number | null
   readYear: number | null
   note: string | null
+  deletedAt?: Date | null
   updatedAt: Date
 }
 

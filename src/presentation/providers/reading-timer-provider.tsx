@@ -1,7 +1,6 @@
 import { createContext, useContext, useState, useCallback, useEffect, useRef } from 'react'
 import { useTimer } from '@/presentation/hooks/use-timer'
 import { useBooks } from '@/presentation/hooks/use-books'
-import { useActivities } from '@/presentation/hooks/use-activities'
 import { useRepositories } from '@/presentation/providers/app-provider'
 import { editReadingSession } from '@/application/usecases/manage-reading-session'
 import { getElapsedMs } from '@/domain/entities/session'
@@ -46,7 +45,6 @@ export function ReadingTimerProvider({ children }: { children: React.ReactNode }
     },
   })
   const { books, finishBook, updateBookFields, refresh } = useBooks()
-  const { activeActivities } = useActivities()
   const { sessionRepo, bookRepo } = useRepositories()
 
   const [currentBookId, setCurrentBookId] = useState<string | null>(null)
@@ -56,7 +54,6 @@ export function ReadingTimerProvider({ children }: { children: React.ReactNode }
   const [lastSessionId, setLastSessionId] = useState<string | null>(null)
   const [resolvedBook, setResolvedBook] = useState<BookData | null>(null)
 
-  const readingActivity = activeActivities.find((a) => a.type === 'reading')
   const currentBook = currentBookId
     ? books.find((b) => b.id === currentBookId) ?? resolvedBook
     : null
@@ -76,15 +73,14 @@ export function ReadingTimerProvider({ children }: { children: React.ReactNode }
   }, [activeSession, currentBookId, sessionRepo, bookRepo])
 
   const startReading = useCallback((bookId: string, startPage: number) => {
-    if (!readingActivity) return
     setCurrentBookId(bookId)
     setLastStartPage(startPage)
-    start(readingActivity.id, { bookId, startPage }).catch((err) => {
+    start(null, { bookId, startPage }).catch((err) => {
       console.error('Failed to start reading session:', err)
       setCurrentBookId(null)
       setLastStartPage(0)
     })
-  }, [readingActivity, start])
+  }, [start])
 
   const stopReading = useCallback(async () => {
     const sessionId = activeSession?.id ?? null
@@ -133,16 +129,20 @@ export function ReadingTimerProvider({ children }: { children: React.ReactNode }
 
   const handleStopFormSave = useCallback(async (v: { minutes: number; endPage: number; comment: string | null }) => {
     if (lastSessionId && currentBookId) {
-      await editReadingSession(sessionRepo, {
-        sessionId: lastSessionId,
-        bookId: currentBookId,
-        durationMs: v.minutes * 60000,
-        startPage: lastStartPage,
-        endPage: v.endPage,
-        comment: v.comment,
-      })
+      await editReadingSession(
+        sessionRepo,
+        {
+          sessionId: lastSessionId,
+          bookId: currentBookId,
+          durationMs: v.minutes * 60000,
+          startPage: lastStartPage,
+          endPage: v.endPage,
+          comment: v.comment,
+        },
+        bookRepo,
+      )
     }
-  }, [lastSessionId, currentBookId, lastStartPage, sessionRepo])
+  }, [lastSessionId, currentBookId, lastStartPage, sessionRepo, bookRepo])
 
   const handleStopFormFinishBook = useCallback(async () => {
     if (currentBookId) await finishBook(currentBookId)

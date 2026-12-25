@@ -1,61 +1,20 @@
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useBooks } from '@/presentation/hooks/use-books'
-import { useAuth } from '@/presentation/hooks/use-auth'
-import { useRepositories } from '@/presentation/providers/app-provider'
 import { useReadingTimer } from '@/presentation/providers/reading-timer-provider'
 import { BookQuiz } from '@/presentation/components/book-quiz'
-import { ReadingDetailsData } from '@/domain/types'
 import { PageHintBanner } from '@/presentation/components/page-hint-banner'
 import { Icon } from '@/presentation/components/icon'
 import { BookCover } from '@/presentation/components/book-cover'
 
-function getLastPage(
-  bookId: string,
-  activeBooks: ReturnType<typeof useBooks>['activeBooks'],
-  allReadingDetails: ReadingDetailsData[],
-): number {
-  const book = activeBooks.find((b) => b.id === bookId)
-  const initial = book?.initialPage ?? 0
-  const bookDetails = allReadingDetails.filter((d) => d.bookId === bookId)
-  if (bookDetails.length === 0) return initial
-  return Math.max(initial, ...bookDetails.map((d) => d.endPage ?? d.startPage))
-}
-
 export function ReadingPage() {
   const navigate = useNavigate()
-  const { user } = useAuth()
   const { activeBooks, loading, createBook } = useBooks()
-  const { sessionRepo, localStore } = useRepositories()
   const { startReading, isRunning } = useReadingTimer()
-  const [allReadingDetails, setAllReadingDetails] = useState<ReadingDetailsData[]>([])
   const [showQuiz, setShowQuiz] = useState(false)
 
-  useEffect(() => {
-    if (!user) return
-    let active = true
-    const load = () => {
-      sessionRepo.getReadingDetailsByDateRange(user.id, '2000-01-01', '2099-12-31')
-        .then((details) => {
-          if (active) setAllReadingDetails(details)
-        })
-        .catch(() => {})
-    }
-    load()
-    const unsubscribe = localStore.subscribe((store) => {
-      if (store === 'sessions' || store === 'reading_details' || store === '*') {
-        load()
-      }
-    })
-    return () => {
-      active = false
-      unsubscribe()
-    }
-  }, [user, sessionRepo, localStore, activeBooks])
-
-  function handlePlay(bookId: string) {
-    const startPage = getLastPage(bookId, activeBooks, allReadingDetails)
-    startReading(bookId, startPage)
+  function handlePlay(bookId: string, currentPage: number) {
+    startReading(bookId, currentPage)
   }
 
   async function handleQuizComplete(title: string, author: string, totalPages: number, currentPage: number) {
@@ -112,7 +71,7 @@ export function ReadingPage() {
         <>
           <section className="space-y-3 mb-6">
             {activeBooks.map((book) => {
-              const lastPage = getLastPage(book.id, activeBooks, allReadingDetails)
+              const lastPage = book.currentPage
               const total = book.totalPages ?? 0
               const progress = total > 0 ? Math.min(lastPage / total, 1) : 0
 
@@ -151,7 +110,7 @@ export function ReadingPage() {
 
                   {!isRunning && (
                     <button
-                      onClick={(e) => { e.stopPropagation(); handlePlay(book.id) }}
+                      onClick={(e) => { e.stopPropagation(); handlePlay(book.id, lastPage) }}
                       className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center shrink-0 active:scale-90 transition-all hover:bg-primary/20"
                     >
                       <Icon name="play_arrow" className="text-primary text-xl" filled />

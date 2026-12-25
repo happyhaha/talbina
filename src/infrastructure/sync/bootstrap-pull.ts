@@ -30,15 +30,15 @@ export async function bootstrapPull(
   const [activities, books, sessions, readingDetails, userSettings] = await Promise.all([
     repos.activityRepo.getAll(userId),
     repos.bookRepo.getAll(userId),
-    repos.sessionRepo.getByDateRange(userId, from, to),
-    repos.sessionRepo.getReadingDetailsByDateRange(userId, from, to),
+    repos.sessionRepo.getByDateRange(userId, from, to, true),
+    repos.sessionRepo.getReadingDetailsByDateRange(userId, from, to, true),
     repos.userSettingsRepo.get(userId),
   ])
 
   const hasPendingWrites = (await store.getAll('pending_writes')).length > 0
 
   await mergeStore(store, 'activities', activities, a => a.id)
-  await mergeStore(store, 'books', books, b => b.id)
+  await mergeBooksStore(store, books)
   await mergeStore(store, 'sessions', sessions, s => s.id)
   await mergeStore(store, 'reading_details', readingDetails, d => d.sessionId)
   if (userSettings) {
@@ -56,6 +56,18 @@ export async function bootstrapPull(
 
   await store.put('meta', { key: 'currentUserId', value: userId })
   await store.put('meta', { key: 'lastSyncedAt', value: Date.now() })
+}
+
+async function mergeBooksStore(
+  store: LocalStore,
+  remote: StoreValue<TalbinaSchema, 'books'>[],
+): Promise<void> {
+  for (const r of remote) {
+    const local = await store.get('books', r.id)
+    if (!local || local.updatedAt < r.updatedAt || (local as { currentPage?: number }).currentPage === undefined) {
+      await store.put('books', r)
+    }
+  }
 }
 
 async function reconcileDeletions(

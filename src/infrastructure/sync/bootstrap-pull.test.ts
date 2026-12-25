@@ -169,11 +169,11 @@ describe('bootstrapPull', () => {
     expect(await store.get('books', 'b-local-new')).toBeDefined()
   })
 
-  it('запрашивает полную историю сессий без обрезки по 1 году', async () => {
+  it('запрашивает полную историю сессий без обрезки по 1 году и с удалёнными записями', async () => {
     const repos = makeRepos()
     await bootstrapPull(store, repos, 'u1')
-    expect(repos.sessionRepo.getByDateRange).toHaveBeenCalledWith('u1', '2000-01-01', '2099-12-31')
-    expect(repos.sessionRepo.getReadingDetailsByDateRange).toHaveBeenCalledWith('u1', '2000-01-01', '2099-12-31')
+    expect(repos.sessionRepo.getByDateRange).toHaveBeenCalledWith('u1', '2000-01-01', '2099-12-31', true)
+    expect(repos.sessionRepo.getReadingDetailsByDateRange).toHaveBeenCalledWith('u1', '2000-01-01', '2099-12-31', true)
   })
 })
 
@@ -200,6 +200,7 @@ function makeBook(id: string, userId: string): BookData {
     author: null,
     totalPages: null,
     initialPage: 0,
+    currentPage: 0,
     coverUrl: null,
     status: 'reading',
     createdAt: new Date('2026-01-01'),

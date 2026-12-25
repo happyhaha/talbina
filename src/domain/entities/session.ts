@@ -4,7 +4,7 @@ import { formatLocalDate } from '@/domain/utils/local-date'
 
 interface CreateSessionInput {
   userId: UserId
-  activityId: ActivityId
+  activityId?: ActivityId | null
 }
 
 function formatDate(date: Date): string {
@@ -16,13 +16,14 @@ export function createSession(input: CreateSessionInput): SessionData {
   return {
     id: crypto.randomUUID(),
     userId: input.userId,
-    activityId: input.activityId,
+    activityId: input.activityId ?? null,
     startedAt: now,
     stoppedAt: null,
     durationMs: null,
     pausedAt: null,
     totalPausedMs: 0,
     date: formatDate(now),
+    deletedAt: null,
     updatedAt: now,
   }
 }
@@ -86,7 +87,7 @@ export function isExpired(session: SessionData): boolean {
 
 interface ManualSessionInput {
   userId: UserId
-  activityId: ActivityId
+  activityId?: ActivityId | null
   date: string // 'YYYY-MM-DD'
   durationMs: number
 }
@@ -102,13 +103,14 @@ export function createManualSession(input: ManualSessionInput): SessionData {
   return {
     id: crypto.randomUUID(),
     userId: input.userId,
-    activityId: input.activityId,
+    activityId: input.activityId ?? null,
     startedAt,
     stoppedAt: new Date(startedAt.getTime() + input.durationMs),
     durationMs: input.durationMs,
     pausedAt: null,
     totalPausedMs: 0,
     date: input.date,
+    deletedAt: null,
     updatedAt: new Date(),
   }
 }
@@ -147,5 +149,21 @@ export function updateSession(session: SessionData, patch: UpdateSessionPatch): 
     totalPausedMs: 0,
     date,
     updatedAt: new Date(),
+  }
+}
+
+export function softDeleteSession(session: SessionData, now = new Date()): SessionData {
+  return {
+    ...session,
+    deletedAt: now,
+    updatedAt: now,
+  }
+}
+
+export function restoreSession(session: SessionData, now = new Date()): SessionData {
+  return {
+    ...session,
+    deletedAt: null,
+    updatedAt: now,
   }
 }

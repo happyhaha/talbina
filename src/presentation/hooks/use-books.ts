@@ -8,18 +8,20 @@ import {
   createFinishedBookUseCase,
   updateBookUseCase,
   deleteBookUseCase,
+  restoreBookUseCase,
+  permanentlyDeleteBookUseCase,
 } from '@/application/usecases/manage-book'
 
 export function useBooks() {
   const { user } = useAuth()
-  const { bookRepo, localStore } = useRepositories()
-  const [books, setBooks] = useState<BookData[]>([])
+  const { bookRepo, sessionRepo, localStore } = useRepositories()
+  const [allBooks, setAllBooks] = useState<BookData[]>([])
   const [loading, setLoading] = useState(true)
 
   const refresh = useCallback(async () => {
     if (!user) return
     const data = await bookRepo.getAll(user.id)
-    setBooks(data)
+    setAllBooks(data)
     setLoading(false)
   }, [user, bookRepo])
 
@@ -45,9 +47,27 @@ export function useBooks() {
   }, [bookRepo, refresh])
 
   const deleteBook = useCallback(async (bookId: string) => {
-    await deleteBookUseCase(bookRepo, bookId)
+    await deleteBookUseCase(bookRepo, bookId, sessionRepo)
+    await refresh()
+  }, [bookRepo, sessionRepo, refresh])
+
+  const restoreBook = useCallback(async (bookId: string) => {
+    await restoreBookUseCase(bookRepo, bookId, sessionRepo)
+    await refresh()
+  }, [bookRepo, sessionRepo, refresh])
+
+  const permanentlyDeleteBook = useCallback(async (bookId: string) => {
+    await permanentlyDeleteBookUseCase(bookRepo, bookId)
     await refresh()
   }, [bookRepo, refresh])
+
+  const emptyTrash = useCallback(async () => {
+    const trashed = allBooks.filter((b) => b.deletedAt != null)
+    for (const book of trashed) {
+      await permanentlyDeleteBookUseCase(bookRepo, book.id)
+    }
+    await refresh()
+  }, [allBooks, bookRepo, refresh])
 
   const createFinishedBook = useCallback(async (input: {
     title: string; author?: string; rating?: number;
@@ -62,14 +82,33 @@ export function useBooks() {
   const updateBookFields = useCallback(async (bookId: string, input: {
     title?: string; author?: string; rating?: number | null;
     readMonth?: number; readYear?: number; note?: string | null;
-    coverUrl?: string | null; totalPages?: number | null;
+    coverUrl?: string | null; totalPages?: number | null; currentPage?: number;
   }) => {
     await updateBookUseCase(bookRepo, bookId, input)
     await refresh()
   }, [bookRepo, refresh])
 
+  const books = allBooks.filter((b) => !b.deletedAt)
+  const trashedBooks = allBooks
+    .filter((b) => b.deletedAt != null)
+    .sort((a, b) => (b.deletedAt?.getTime() ?? 0) - (a.deletedAt?.getTime() ?? 0))
   const activeBooks = books.filter((b) => b.status === 'reading').sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
   const finishedBooks = books.filter((b) => b.status === 'finished').sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
 
-  return { books, activeBooks, finishedBooks, loading, createBook, createFinishedBook, updateBookFields, finishBook, deleteBook, refresh }
+  return {
+    books,
+    activeBooks,
+    finishedBooks,
+    trashedBooks,
+    loading,
+    createBook,
+    createFinishedBook,
+    updateBookFields,
+    finishBook,
+    deleteBook,
+    restoreBook,
+    permanentlyDeleteBook,
+    emptyTrash,
+    refresh,
+  }
 }

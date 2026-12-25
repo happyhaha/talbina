@@ -22,6 +22,23 @@ export function createReadingDetails(input: CreateReadingDetailsInput): ReadingD
     startPage: input.startPage,
     endPage: input.endPage,
     comment: input.comment?.trim() ?? null,
+    deletedAt: null,
     updatedAt: new Date(),
+  }
+}
+
+export function softDeleteReadingDetails(details: ReadingDetailsData, now = new Date()): ReadingDetailsData {
+  return {
+    ...details,
+    deletedAt: now,
+    updatedAt: now,
+  }
+}
+
+export function restoreReadingDetails(details: ReadingDetailsData, now = new Date()): ReadingDetailsData {
+  return {
+    ...details,
+    deletedAt: null,
+    updatedAt: now,
   }
 }

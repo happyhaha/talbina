@@ -7,6 +7,7 @@ import { WelcomePage } from '@/presentation/pages/welcome-page'
 import { ReadingPage } from '@/presentation/pages/reading-page'
 import { OnboardingFlowPage } from '@/presentation/pages/onboarding-flow-page'
 import { ProfilePage } from '@/presentation/pages/profile-page'
+import { TrashPage } from '@/presentation/pages/trash-page'
 import { LibraryPage } from '@/presentation/pages/library-page'
 import { BookDetailPage } from '@/presentation/pages/book-detail-page'
 import { ProgressPage } from '@/presentation/pages/progress-page'
@@ -64,6 +65,7 @@ export function AppRouter() {
         <Route path="/progress" element={<ProtectedRoute><ProgressPage /></ProtectedRoute>} />
         <Route path="/book/:bookId" element={<ProtectedRoute><BookDetailPage /></ProtectedRoute>} />
         <Route path="/profile" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
+        <Route path="/trash" element={<ProtectedRoute><TrashPage /></ProtectedRoute>} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>
